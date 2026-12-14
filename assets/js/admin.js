@@ -1,32 +1,51 @@
+import Underline from "https://cdn.jsdelivr.net/npm/@tiptap/extension-underline@3.31.3/+esm";
+import Link from "https://cdn.jsdelivr.net/npm/@tiptap/extension-link@3.31.3/+esm";
 
+/* =========================================
+   MEDIA RUANG EDU KREASI
+   ADMIN DASHBOARD JAVASCRIPT
+========================================= */
 
+/* IMPORT TIPTAP */
 import { Editor } from "https://cdn.jsdelivr.net/npm/@tiptap/core@3.31.3/+esm";
 import StarterKit from "https://cdn.jsdelivr.net/npm/@tiptap/starter-kit@3.31.3/+esm";
 import Image from "https://cdn.jsdelivr.net/npm/@tiptap/extension-image@3.31.3/+esm";
 
-console.log("ADMIN JS BERHASIL DIMUAT");
-console.log("TIPTAP:", typeof Editor);
-
+/* KONFIGURASI */
 const AUTH_ENDPOINT = "/.netlify/functions/admin-auth";
 const TOKEN_KEY = "mre_admin_session";
 
+let articleEditor = null;
+let initialized = false;
+
+/* ELEMEN LOGIN */
 const loginPage = document.getElementById("loginPage");
 const dashboardPage = document.getElementById("dashboardPage");
 const loginForm = document.getElementById("loginForm");
 const loginButton = document.getElementById("loginButton");
 const loginMessage = document.getElementById("loginMessage");
 
-let articleEditor = null;
+/* =========================================
+   REQUEST KE BACKEND
+========================================= */
 
 async function sendAuthRequest(data) {
   const response = await fetch(AUTH_ENDPOINT, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json"
+    },
     body: JSON.stringify(data),
     cache: "no-store"
   });
 
-  const result = await response.json();
+  let result;
+
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("Respons server tidak valid.");
+  }
 
   if (!response.ok) {
     throw new Error(result.message || "Permintaan gagal.");
@@ -35,29 +54,55 @@ async function sendAuthRequest(data) {
   return result;
 }
 
+/* =========================================
+   TAMPILAN LOGIN DAN DASHBOARD
+========================================= */
+
 function showLogin(message = "") {
   dashboardPage.classList.add("hidden");
   loginPage.classList.remove("hidden");
-  loginMessage.textContent = message;
+
+  if (loginMessage) {
+    loginMessage.textContent = message;
+  }
 }
 
 function showDashboard(email) {
   loginPage.classList.add("hidden");
   dashboardPage.classList.remove("hidden");
-  document.getElementById("adminEmail").textContent = email;
+
+  const adminEmail = document.getElementById("adminEmail");
+
+  if (adminEmail) {
+    adminEmail.textContent = email || "Admin";
+  }
 }
+
+/* =========================================
+   STATISTIK DASHBOARD
+========================================= */
 
 function setStat(id, value) {
   const element = document.getElementById(id);
-  if (element) element.textContent = value;
+
+  if (element) {
+    element.textContent = value;
+  }
 }
 
 async function loadDashboardStats() {
   const token = sessionStorage.getItem(TOKEN_KEY);
+
   if (!token) return;
 
-  ["totalArticles", "publishedArticles", "draftArticles", "totalUnits"]
-    .forEach(id => setStat(id, "..."));
+  const statIds = [
+    "totalArticles",
+    "publishedArticles",
+    "draftArticles",
+    "totalUnits"
+  ];
+
+  statIds.forEach(id => setStat(id, "..."));
 
   try {
     const result = await sendAuthRequest({
@@ -73,43 +118,54 @@ async function loadDashboardStats() {
     setStat("publishedArticles", result.stats.publishedArticles);
     setStat("draftArticles", result.stats.draftArticles);
     setStat("totalUnits", result.stats.totalUnits);
+
   } catch (error) {
-    console.error(error);
-    ["totalArticles", "publishedArticles", "draftArticles", "totalUnits"]
-      .forEach(id => setStat(id, "—"));
+    console.error("Dashboard stats:", error);
+
+    statIds.forEach(id => setStat(id, "—"));
   }
 }
 
-/* NAVIGASI ADMIN */
+/* =========================================
+   NAVIGASI ADMIN
+========================================= */
 
 function initNavigation() {
   const nav = document.getElementById("adminNavigation");
+
   if (!nav) return;
 
   const navLinks = nav.querySelectorAll("[data-page]");
   const pages = document.querySelectorAll(".admin-page");
-  const title = document.getElementById("pageTitle");
+  const pageTitle = document.getElementById("pageTitle");
 
   function openPage(pageName) {
-    const targetPage = document.getElementById(`page-${pageName}`);
+    const targetPage = document.getElementById(
+      `page-${pageName}`
+    );
 
     if (!targetPage) return;
 
     pages.forEach(page => {
-      page.classList.toggle("hidden", page !== targetPage);
+      page.classList.toggle(
+        "hidden",
+        page !== targetPage
+      );
     });
 
     navLinks.forEach(link => {
-      const active = link.dataset.page === pageName;
-      link.classList.toggle("active", active);
+      link.classList.toggle(
+        "active",
+        link.dataset.page === pageName
+      );
     });
 
     const activeLink = [...navLinks].find(
       link => link.dataset.page === pageName
     );
 
-    if (title && activeLink) {
-      title.textContent = activeLink.textContent.trim();
+    if (pageTitle && activeLink) {
+      pageTitle.textContent = activeLink.textContent.trim();
     }
 
     if (pageName === "dashboard") {
@@ -124,33 +180,52 @@ function initNavigation() {
       const pageName = link.dataset.page;
 
       openPage(pageName);
-      history.replaceState(null, "", `#${pageName}`);
+
+      history.replaceState(
+        null,
+        "",
+        `#${pageName}`
+      );
     });
   });
 
-  const initialPage = location.hash.replace("#", "");
+  const requestedPage = location.hash.replace("#", "");
+
   const validPage = [...navLinks].some(
-    link => link.dataset.page === initialPage
+    link => link.dataset.page === requestedPage
   );
 
-  openPage(validPage ? initialPage : "dashboard");
+  openPage(validPage ? requestedPage : "dashboard");
 }
 
-/* EDITOR TIPTAP */
+/* =========================================
+   EDITOR ARTIKEL TIPTAP
+========================================= */
+
 function initArticleEditor() {
   const editorElement = document.getElementById("articleEditor");
+
   if (!editorElement || articleEditor) return;
 
   articleEditor = new Editor({
     element: editorElement,
+
     extensions: [
       StarterKit,
+      Underline,
+      Link.configure({
+        openOnClick: false,
+        autolink: true,
+        linkOnPaste: true
+      }),
       Image.configure({
         inline: false,
         allowBase64: false
       })
     ],
+
     content: "<p>Mulai tulis berita di sini...</p>",
+
     editorProps: {
       attributes: {
         class: "article-editor-content",
@@ -159,6 +234,8 @@ function initArticleEditor() {
     }
   });
 
+  // Bagian toolbar tetap dilanjutkan di sini.
+}
   document.querySelectorAll("[data-command]").forEach(button => {
     button.addEventListener("click", () => {
       if (!articleEditor) return;
@@ -179,12 +256,16 @@ function initArticleEditor() {
         redo: () => chain.redo().run()
       };
 
-      if (commands[command]) commands[command]();
+      if (commands[command]) {
+        commands[command]();
+      }
 
       if (command === "link") {
         const url = prompt("Masukkan alamat tautan:");
+
         if (url) {
-          articleEditor.chain().focus()
+          articleEditor.chain()
+            .focus()
             .setLink({ href: url })
             .run();
         }
@@ -193,11 +274,20 @@ function initArticleEditor() {
   });
 }
 
-/* UPLOAD GAMBAR KE GOOGLE DRIVE */
-async function uploadImage(file) {
-  if (!file) throw new Error("Pilih gambar terlebih dahulu.");
+/* =========================================
+   UPLOAD GAMBAR GOOGLE DRIVE
+========================================= */
 
-  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+async function uploadImage(file) {
+  if (!file) {
+    throw new Error("Pilih gambar terlebih dahulu.");
+  }
+
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ];
 
   if (!allowedTypes.includes(file.type)) {
     throw new Error("Format gambar harus JPG, PNG, atau WebP.");
@@ -209,8 +299,12 @@ async function uploadImage(file) {
 
   const imageData = await new Promise((resolve, reject) => {
     const reader = new FileReader();
+
     reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(new Error("Gagal membaca gambar."));
+    reader.onerror = () => reject(
+      new Error("Gagal membaca gambar.")
+    );
+
     reader.readAsDataURL(file);
   });
 
@@ -231,12 +325,20 @@ async function uploadImage(file) {
 }
 
 function initImageUploads() {
-  const featuredInput = document.getElementById("featuredImageUpload");
-  const inlineInput = document.getElementById("inlineImageUpload");
+  const featuredInput = document.getElementById(
+    "featuredImageUpload"
+  );
+
+  const inlineInput = document.getElementById(
+    "inlineImageUpload"
+  );
+
+  /* GAMBAR UTAMA */
 
   if (featuredInput) {
     featuredInput.addEventListener("change", async () => {
       const file = featuredInput.files[0];
+
       if (!file) return;
 
       const message = document.getElementById("articleMessage");
@@ -244,42 +346,82 @@ function initImageUploads() {
       const urlField = document.getElementById("featuredImageUrl");
 
       try {
-        message.textContent = "Mengunggah gambar...";
+        if (message) {
+          message.textContent = "Mengunggah gambar...";
+        }
+
         const image = await uploadImage(file);
 
         if (preview) {
-          preview.src = image.url;
+          const imageElement = document.createElement("img");
+
+          imageElement.src = image.url;
+          imageElement.alt = "Gambar utama artikel";
+          imageElement.style.maxWidth = "100%";
+          imageElement.style.height = "auto";
+
+          preview.replaceChildren(imageElement);
           preview.classList.remove("hidden");
         }
 
-        if (urlField) urlField.value = image.url;
-        message.textContent = "Gambar utama berhasil diunggah.";
+        if (urlField) {
+          urlField.value = image.url;
+        }
+
+        if (message) {
+          message.textContent = "Gambar utama berhasil diunggah.";
+        }
+
       } catch (error) {
-        message.textContent = error.message;
+        if (message) {
+          message.textContent = error.message;
+        }
+
+      } finally {
+        featuredInput.value = "";
       }
     });
   }
 
+  /* GAMBAR DI DALAM ARTIKEL */
+
   if (inlineInput) {
     inlineInput.addEventListener("change", async () => {
       const file = inlineInput.files[0];
+
       if (!file) return;
 
-      const message = document.getElementById("inlineUploadMessage");
+      const message = document.getElementById(
+        "inlineUploadMessage"
+      );
 
       try {
-        message.textContent = "Mengunggah gambar...";
+        if (message) {
+          message.textContent = "Mengunggah gambar...";
+        }
+
         const image = await uploadImage(file);
 
         if (articleEditor) {
-          articleEditor.chain().focus()
-            .setImage({ src: image.url, alt: file.name })
+          articleEditor.chain()
+            .focus()
+            .setImage({
+              src: image.url,
+              alt: file.name
+            })
             .run();
         }
 
-        message.textContent = "Gambar berhasil dimasukkan ke artikel.";
+        if (message) {
+          message.textContent =
+            "Gambar berhasil dimasukkan ke artikel.";
+        }
+
       } catch (error) {
-        message.textContent = error.message;
+        if (message) {
+          message.textContent = error.message;
+        }
+
       } finally {
         inlineInput.value = "";
       }
@@ -287,21 +429,34 @@ function initImageUploads() {
   }
 }
 
-/* FORM EDITOR */
+/* =========================================
+   FORM ARTIKEL
+========================================= */
 
 function initArticleForm() {
   const newButton = document.getElementById("newArticleButton");
   const listSection = document.getElementById("articleListSection");
   const editorSection = document.getElementById("articleEditorSection");
-  const closeEditorButton = document.getElementById("closeEditorButton");
+  const closeButton = document.getElementById("closeEditorButton");
+  const form = document.getElementById("articleForm");
 
-  // Buka editor artikel baru
+  /* BUKA EDITOR */
+
   if (newButton && editorSection && listSection) {
     newButton.addEventListener("click", () => {
       listSection.classList.add("hidden");
       editorSection.classList.remove("hidden");
 
-      document.getElementById("articleForm")?.reset();
+      form?.reset();
+
+      const imagePreview = document.getElementById(
+        "featuredImagePreview"
+      );
+
+      if (imagePreview) {
+        imagePreview.replaceChildren();
+        imagePreview.classList.add("hidden");
+      }
 
       if (articleEditor) {
         articleEditor.commands.setContent(
@@ -309,73 +464,77 @@ function initArticleForm() {
         );
       }
 
+      const heading = document.getElementById("editorHeading");
       const message = document.getElementById("articleMessage");
+
+      if (heading) {
+        heading.textContent = "Tulis Artikel Baru";
+      }
 
       if (message) {
         message.textContent =
           "Editor siap. Penyimpanan artikel akan diaktifkan setelah backend CRUD selesai.";
       }
-
-      document.getElementById("editorHeading").textContent =
-        "Tulis Artikel Baru";
     });
   }
 
-  // Tombol kembali ke daftar artikel
-  if (closeEditorButton && editorSection && listSection) {
-    closeEditorButton.addEventListener("click", () => {
+  /* KEMBALI KE DAFTAR */
+
+  function closeEditor() {
+    if (editorSection) {
       editorSection.classList.add("hidden");
+    }
+
+    if (listSection) {
       listSection.classList.remove("hidden");
-    });
+    }
   }
 
-  // Form artikel sementara
-  const form = document.getElementById("articleForm");
-
-  if (form) {
-    form.addEventListener("submit", event => {
-      event.preventDefault();
-
-      const message = document.getElementById("articleMessage");
-
-      if (message) {
-        message.textContent =
-          "Penyimpanan artikel belum aktif. Backend artikel perlu diselesaikan terlebih dahulu.";
-      }
-    });
-  }
-}
-
-      const message = document.getElementById("articleMessage");
-      if (message) {
-        message.textContent =
-          "Editor siap. Penyimpanan artikel akan diaktifkan setelah backend CRUD selesai.";
-      }
-    });
+  if (closeButton) {
+    closeButton.addEventListener("click", closeEditor);
   }
 
   document.querySelectorAll("[data-back-to-articles]").forEach(button => {
-    button.addEventListener("click", () => {
-      editorSection?.classList.add("hidden");
-      listSection?.classList.remove("hidden");
-    });
+    button.addEventListener("click", closeEditor);
   });
 
-  const form = document.getElementById("articleForm");
+  /* SIMPAN ARTIKEL SEMENTARA */
+
   if (form) {
     form.addEventListener("submit", event => {
       event.preventDefault();
 
       const message = document.getElementById("articleMessage");
+
       if (message) {
         message.textContent =
-          "Form sudah siap, tetapi penyimpanan belum aktif. Kita perlu menghubungkan backend artikel terlebih dahulu.";
+          "Form siap. Backend penyimpanan artikel belum diaktifkan.";
       }
     });
   }
 }
 
-/* LOGIN DAN VERIFIKASI */
+/* =========================================
+   INISIALISASI DASHBOARD
+========================================= */
+
+function initializeDashboard() {
+  if (initialized) return;
+
+  initialized = true;
+
+  initNavigation();
+  initArticleEditor();
+  initImageUploads();
+  initArticleForm();
+
+  loadDashboardStats();
+}
+
+/* =========================================
+   VERIFIKASI SESI
+========================================= */
+
 async function verifyLogin() {
   const token = sessionStorage.getItem(TOKEN_KEY);
 
@@ -392,74 +551,109 @@ async function verifyLogin() {
 
     if (!result.success) {
       sessionStorage.removeItem(TOKEN_KEY);
-      showLogin("Sesi berakhir. Silakan login kembali.");
+
+      showLogin(
+        "Sesi berakhir. Silakan login kembali."
+      );
+
       return;
     }
 
     showDashboard(result.email);
-    initNavigation();
-    initArticleEditor();
-    initImageUploads();
-    initArticleForm();
-    await loadDashboardStats();
+    initializeDashboard();
 
   } catch (error) {
-    showLogin("Tidak dapat memverifikasi sesi. Silakan coba lagi.");
+    console.error("Verifikasi sesi:", error);
+
+    showLogin(
+      "Tidak dapat memverifikasi sesi. Silakan coba lagi."
+    );
   }
 }
 
-loginForm.addEventListener("submit", async event => {
-  event.preventDefault();
+/* =========================================
+   LOGIN ADMIN
+========================================= */
 
-  loginButton.disabled = true;
-  loginButton.textContent = "Memeriksa...";
-  loginMessage.textContent = "";
+if (loginForm) {
+  loginForm.addEventListener("submit", async event => {
+    event.preventDefault();
 
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
+    loginButton.disabled = true;
+    loginButton.textContent = "Memeriksa...";
 
-  try {
-    const result = await sendAuthRequest({
-      action: "login",
-      email,
-      password
-    });
-
-    if (!result.success || !result.token) {
-      throw new Error(result.message || "Login gagal.");
+    if (loginMessage) {
+      loginMessage.textContent = "";
     }
 
-    sessionStorage.setItem(TOKEN_KEY, result.token);
-    document.getElementById("password").value = "";
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
 
-    showDashboard(result.email);
-    initNavigation();
-    initArticleEditor();
-    initImageUploads();
-    initArticleForm();
-    await loadDashboardStats();
+    try {
+      const result = await sendAuthRequest({
+        action: "login",
+        email,
+        password
+      });
 
-  } catch (error) {
-    loginMessage.textContent = error.message || "Terjadi kesalahan.";
-  } finally {
-    loginButton.disabled = false;
-    loginButton.textContent = "Masuk ke Dashboard";
-  }
-});
+      if (!result.success || !result.token) {
+        throw new Error(result.message || "Login gagal.");
+      }
 
-document.getElementById("logoutButton").addEventListener("click", async () => {
-  const token = sessionStorage.getItem(TOKEN_KEY);
+      sessionStorage.setItem(TOKEN_KEY, result.token);
 
-  try {
-    if (token) {
-      await sendAuthRequest({ action: "logout", token });
+      document.getElementById("password").value = "";
+
+      showDashboard(result.email);
+      initializeDashboard();
+
+    } catch (error) {
+      if (loginMessage) {
+        loginMessage.textContent =
+          error.message || "Terjadi kesalahan.";
+      }
+
+    } finally {
+      loginButton.disabled = false;
+      loginButton.textContent = "Masuk ke Dashboard";
     }
-  } catch (error) {
-    console.warn("Logout server gagal:", error);
-  } finally {
-    sessionStorage.removeItem(TOKEN_KEY);
-    showLogin("Kamu sudah keluar dari dashboard.");
-  }
-});
+  });
+}
+
+/* =========================================
+   LOGOUT ADMIN
+========================================= */
+
+const logoutButton = document.getElementById("logoutButton");
+
+if (logoutButton) {
+  logoutButton.addEventListener("click", async () => {
+    const token = sessionStorage.getItem(TOKEN_KEY);
+
+    try {
+      if (token) {
+        await sendAuthRequest({
+          action: "logout",
+          token
+        });
+      }
+
+    } catch (error) {
+      console.warn("Logout server gagal:", error);
+
+    } finally {
+      sessionStorage.removeItem(TOKEN_KEY);
+      initialized = false;
+
+      showLogin("Kamu sudah keluar dari dashboard.");
+    }
+  });
+}
+
+/* =========================================
+   JALANKAN APLIKASI
+========================================= */
+
+console.log("Media Ruang Edu Kreasi Admin JS aktif.");
 
 verifyLogin();
