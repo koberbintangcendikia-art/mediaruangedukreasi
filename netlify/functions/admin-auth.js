@@ -25,7 +25,7 @@ exports.handler = async (event) => {
   let body;
 
   try {
-    if (!event.body || event.body.length > 16000) {
+    if (!event.body || event.body.length > 4500000) {
       return reply(400, {
         success: false,
         message: "Permintaan kosong atau terlalu besar."
@@ -40,13 +40,14 @@ exports.handler = async (event) => {
     });
   }
 
-  const allowedActions = [
-  "login",
-  "verify",
-  "logout",
-  "changePassword",
-  "dashboard"
-];
+   const allowedActions = [
+    "login",
+    "verify",
+    "logout",
+    "changePassword",
+    "dashboard",
+    "uploadImage"
+  ];
 
   if (!body.action || !allowedActions.includes(body.action)) {
     return reply(400, {
