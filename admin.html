@@ -1,119 +1,393 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#142d50">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
   <title>Admin | Media Ruang Edu Kreasi</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/css/admin.css">
 </head>
 <body>
-  <main id="loginPage" class="login-shell">
-    <section class="login-card">
-      <div class="brand-mark">MRE</div>
+
+  <!-- LOGIN -->
+  <main id="loginPage" class="login-page">
+    <form id="loginForm" class="login-card">
+      <div class="brand-mark">MR</div>
       <p class="eyebrow">MEDIA RUANG EDU KREASI</p>
-      <h1>Admin Redaksi</h1>
-      <p class="muted">Masuk untuk mengelola ruang publikasi.</p>
-      <form id="loginForm">
-        <label for="email">Email Admin</label>
-        <input id="email" name="email" type="email" autocomplete="username" required>
-        <label for="password">Kata Sandi</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required>
-        <button id="loginButton" class="primary full" type="submit">Masuk ke Dashboard</button>
-        <p id="loginMessage" class="message" role="status"></p>
-      </form>
-      <a class="back-link" href="/">← Kembali ke halaman media</a>
-    </section>
+      <h1>Admin Login</h1>
+      <p class="muted">Masuk untuk mengelola ruang redaksi.</p>
+
+      <label for="email">Email Admin</label>
+      <input id="email" type="email" autocomplete="username"
+             placeholder="Email Admin" required>
+
+      <label for="password">Password</label>
+      <input id="password" type="password"
+             autocomplete="current-password"
+             placeholder="Password" required>
+
+      <p id="loginMessage" class="message" role="alert"></p>
+      <button id="loginButton" type="submit">Masuk ke Dashboard</button>
+    </form>
   </main>
 
-  <div id="dashboardPage" class="app-shell hidden">
+  <!-- DASHBOARD ADMIN -->
+  <main id="dashboardPage" class="dashboard hidden">
+
     <aside class="sidebar">
-      <a class="sidebar-brand" href="/"><span class="brand-mark small">MRE</span><span>Ruang Edu<br><b>Admin Redaksi</b></span></a>
-      <nav id="adminNavigation" class="admin-nav" aria-label="Navigasi admin">
-        <a class="nav-link active" href="#dashboard" data-page="dashboard">Dashboard</a>
-        <a class="nav-link" href="#artikel" data-page="artikel">Kelola Artikel</a>
-        <a class="nav-link" href="#kategori" data-page="kategori">Kategori Berita</a>
-        <a class="nav-link" href="#unit" data-page="unit">Unit &amp; Ekosistem</a>
-        <a class="nav-link" href="#pengguna" data-page="pengguna">Pengguna</a>
-        <a class="nav-link" href="#aktivitas" data-page="aktivitas">Log Aktivitas</a>
-        <a class="nav-link" href="#pengaturan" data-page="pengaturan">Pengaturan</a>
-      </nav>
-      <div class="sidebar-bottom">
-        <span id="adminEmail" class="admin-email"></span>
-        <button id="logoutButton" class="logout-button" type="button">Keluar</button>
+      <div class="sidebar-brand">
+        <div class="brand-mark">MR</div>
+        <div>
+          <strong>MEDIA RUANG</strong>
+          <small>EDU KREASI</small>
+        </div>
       </div>
+
+      <nav id="adminNavigation">
+        <a class="nav-link active" href="#dashboard" data-page="dashboard">
+          Dashboard
+        </a>
+        <a class="nav-link" href="#artikel" data-page="artikel">
+          Kelola Artikel
+        </a>
+        <a class="nav-link" href="#kategori" data-page="kategori">
+          Kategori Berita
+        </a>
+        <a class="nav-link" href="#unit" data-page="unit">
+          Unit & Ekosistem
+        </a>
+        <a class="nav-link" href="#pengguna" data-page="pengguna">
+          Pengguna
+        </a>
+        <a class="nav-link" href="#aktivitas" data-page="aktivitas">
+          Log Aktivitas
+        </a>
+        <a class="nav-link" href="#pengaturan" data-page="pengaturan">
+          Pengaturan
+        </a>
+      </nav>
+
+      <button id="logoutButton" class="logout-button" type="button">
+        Keluar
+      </button>
     </aside>
 
-    <main class="main-area">
+    <section class="main-content">
+
       <header class="topbar">
-        <div><span class="eyebrow">PANEL PENGELOLAAN</span><h1 id="pageTitle">Dashboard</h1></div>
-        <a class="site-link" href="/" target="_blank" rel="noopener">Lihat Website ↗</a>
+        <div>
+          <p class="eyebrow">RUANG REDAKSI</p>
+          <h1 id="pageTitle">Dashboard Admin</h1>
+        </div>
+        <div class="admin-info">
+          <span class="online-dot"></span>
+          <span id="adminEmail">Admin</span>
+        </div>
       </header>
 
+      <!-- HALAMAN DASHBOARD -->
       <section id="page-dashboard" class="admin-page">
-        <div class="welcome"><div><h2>Selamat datang di ruang redaksi.</h2><p>Kelola informasi dan publikasi Media Ruang Edu Kreasi.</p></div><span class="welcome-mark">MRE</span></div>
-        <div class="stats-grid">
-          <article class="stat-card"><span>Total Artikel</span><strong id="totalArticles">—</strong></article>
-          <article class="stat-card"><span>Sudah Terbit</span><strong id="publishedArticles">—</strong></article>
-          <article class="stat-card"><span>Draft</span><strong id="draftArticles">—</strong></article>
-          <article class="stat-card"><span>Unit &amp; Ekosistem</span><strong id="totalUnits">—</strong></article>
-        </div>
-        <div class="panel"><h3>Akses cepat</h3><p>Mulai membuat berita atau periksa konten yang sudah tersimpan.</p><button id="dashboardNewArticle" class="primary" type="button">＋ Tulis Artikel Baru</button><p id="dashboardMessage" class="message"></p></div>
+
+        <section class="welcome">
+          <h2>Selamat datang di ruang redaksi.</h2>
+          <p>Kelola berita, informasi, dan ekosistem Media Ruang Edu Kreasi.</p>
+        </section>
+
+        <section class="stats-grid">
+          <article class="stat-card">
+            <span>Total Artikel</span>
+            <strong id="totalArticles">—</strong>
+          </article>
+          <article class="stat-card">
+            <span>Berita Terbit</span>
+            <strong id="publishedArticles">—</strong>
+          </article>
+          <article class="stat-card">
+            <span>Draft Artikel</span>
+            <strong id="draftArticles">—</strong>
+          </article>
+          <article class="stat-card">
+            <span>Unit Terdaftar</span>
+            <strong id="totalUnits">—</strong>
+          </article>
+        </section>
+
+        <section class="content-panel">
+          <div>
+            <h2>Ringkasan Redaksi</h2>
+            <p id="dashboardMessage" class="muted">
+              Sesi Admin aktif. Menyiapkan data dashboard...
+            </p>
+          </div>
+          <div class="connection-status">
+            <span class="online-dot"></span>
+            Autentikasi terhubung
+          </div>
+        </section>
+
       </section>
 
+      <!-- HALAMAN KELOLA ARTIKEL -->
       <section id="page-artikel" class="admin-page hidden">
-        <div id="articleListSection" class="panel">
-          <div class="section-head"><div><h2>Kelola Artikel</h2><p>Kelola naskah berita dan publikasi redaksi.</p></div><button id="newArticleButton" class="primary" type="button">＋ Tulis Artikel Baru</button></div>
-          <div class="filters">
-            <input id="articleSearch" type="search" placeholder="Cari judul artikel...">
-            <select id="articleStatusFilter"><option value="">Semua status</option><option value="published">Terbit</option><option value="draft">Draft</option></select>
-            <select id="articleCategoryFilter"><option value="">Semua kategori</option></select>
-          </div>
-          <div class="table-wrap"><table><thead><tr><th>Judul</th><th>Kategori</th><th>Status</th><th>Tanggal</th></tr></thead><tbody id="articleList"><tr><td colspan="4" class="empty">Daftar artikel akan tampil setelah backend CRUD diaktifkan.</td></tr></tbody></table></div>
-        </div>
 
-        <section id="articleEditorSection" class="panel hidden">
-          <div class="section-head"><div><h2 id="editorHeading">Tulis Artikel Baru</h2><p>Lengkapi informasi dan naskah berita.</p></div><button id="closeEditorButton" class="secondary" type="button">← Kembali</button></div>
+        <section class="content-panel article-toolbar">
+          <div>
+            <h2>Kelola Artikel</h2>
+            <p class="muted">Kelola berita dan publikasi Media Ruang Edu Kreasi.</p>
+          </div>
+          <button id="newArticleButton" type="button">
+            + Tulis Artikel Baru
+          </button>
+        </section>
+
+        <!-- DAFTAR ARTIKEL -->
+        <section id="articleListSection" class="content-panel">
+          <div class="article-list-header">
+            <h2>Daftar Artikel</h2>
+            <input
+              id="articleSearch"
+              type="search"
+              placeholder="Cari judul artikel..."
+            >
+          </div>
+
+          <div class="article-filters">
+            <select id="articleStatusFilter">
+              <option value="">Semua Status</option>
+              <option value="published">Terbit</option>
+              <option value="draft">Draft</option>
+            </select>
+            <select id="articleCategoryFilter">
+              <option value="">Semua Kategori</option>
+            </select>
+          </div>
+
+          <div id="articleList">
+            <p class="muted">Daftar artikel akan ditampilkan di sini.</p>
+          </div>
+        </section>
+
+        <!-- EDITOR ARTIKEL -->
+        <section id="articleEditorSection" class="content-panel hidden">
+
+          <div class="editor-header">
+            <div>
+              <p class="eyebrow">RUANG REDAKSI</p>
+              <h2 id="editorHeading">Tulis Artikel Baru</h2>
+            </div>
+            <button id="closeEditorButton" type="button" class="secondary-button">
+              Kembali
+            </button>
+          </div>
+
           <form id="articleForm">
+
             <input type="hidden" id="articleId">
-            <label for="articleTitle">Judul Artikel</label><input id="articleTitle" required maxlength="180" placeholder="Tulis judul berita">
-            <label for="articleSummary">Ringkasan</label><textarea id="articleSummary" rows="3" maxlength="400" placeholder="Ringkasan singkat artikel"></textarea>
-            <div class="form-grid">
-              <div><label for="articleCategory">Kategori</label><select id="articleCategory"><option value="">Pilih kategori</option><option>Pendidikan</option><option>Bisnis &amp; Ekonomi</option><option>Kegiatan &amp; Event</option><option>Tokoh Inspiratif</option><option>Opini</option><option>Nasional</option><option>Teknologi &amp; Inovasi</option></select></div>
-              <div><label for="articleSubcategory">Subkategori</label><input id="articleSubcategory" placeholder="Opsional"></div>
-              <div><label for="articleAuthor">Penulis</label><input id="articleAuthor" placeholder="Nama penulis"></div>
-              <div><label for="articleUnit">Unit</label><input id="articleUnit" placeholder="Nama unit (opsional)"></div>
+
+            <label for="articleTitle">Judul Berita</label>
+            <input
+              id="articleTitle"
+              type="text"
+              placeholder="Masukkan judul berita..."
+              required
+            >
+
+            <label for="articleSummary">Ringkasan Berita</label>
+            <textarea
+              id="articleSummary"
+              rows="3"
+              placeholder="Tuliskan ringkasan singkat berita..."
+            ></textarea>
+
+            <div class="editor-grid">
+
+              <div class="editor-main">
+
+                <label>Isi Berita</label>
+
+                <div class="rich-editor">
+
+                  <div id="editorToolbar" class="editor-toolbar">
+                    <button type="button" data-command="bold" title="Bold">
+                      B
+                    </button>
+                    <button type="button" data-command="italic" title="Italic">
+                      I
+                    </button>
+                    <button type="button" data-command="underline" title="Underline">
+                      U
+                    </button>
+                    <button type="button" data-command="h2" title="Heading 2">
+                      H2
+                    </button>
+                    <button type="button" data-command="h3" title="Heading 3">
+                      H3
+                    </button>
+                    <button type="button" data-command="bulletList" title="Bullet List">
+                      • List
+                    </button>
+                    <button type="button" data-command="orderedList" title="Numbered List">
+                      1. List
+                    </button>
+                    <button type="button" data-command="blockquote" title="Kutipan">
+                      ❝
+                    </button>
+                    <button type="button" data-command="link" title="Tautan">
+                      Link
+                    </button>
+                    <button type="button" data-command="undo" title="Undo">
+                      ↶
+                    </button>
+                    <button type="button" data-command="redo" title="Redo">
+                      ↷
+                    </button>
+                  </div>
+
+                  <div
+                    id="articleEditor"
+                    class="article-editor"
+                    aria-label="Isi berita"
+                  >
+                    <p>Mulai tulis berita di sini...</p>
+                  </div>
+
+                </div>
+
+                <label for="inlineImageUpload">Sisipkan Gambar ke Isi Berita</label>
+                <input
+                  id="inlineImageUpload"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                >
+                <p id="inlineUploadMessage" class="muted"></p>
+
+              </div>
+
+              <aside class="editor-sidebar">
+
+                <h3>Informasi Publikasi</h3>
+
+                <label for="articleCategory">Kategori</label>
+                <select id="articleCategory" required>
+                  <option value="">Pilih kategori</option>
+                  <option>Pendidikan</option>
+                  <option>Bisnis & Ekonomi</option>
+                  <option>Kegiatan & Event</option>
+                  <option>Tokoh Inspiratif</option>
+                  <option>Opini</option>
+                  <option>Nasional</option>
+                  <option>Teknologi & Inovasi</option>
+                </select>
+
+                <label for="articleSubcategory">Subkategori</label>
+                <input id="articleSubcategory" type="text">
+
+                <label for="articleAuthor">Penulis</label>
+                <input
+                  id="articleAuthor"
+                  type="text"
+                  placeholder="Nama penulis"
+                >
+
+                <label for="articleUnit">Unit Terkait</label>
+                <input
+                  id="articleUnit"
+                  type="text"
+                  placeholder="Nama unit"
+                >
+
+                <label for="articleTags">Tag</label>
+                <input
+                  id="articleTags"
+                  type="text"
+                  placeholder="pendidikan, sekolah, inovasi"
+                >
+
+                <hr>
+
+                <h3>Gambar Utama</h3>
+
+                <input
+                  id="featuredImageUpload"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                >
+
+                <div id="featuredImagePreview" class="image-preview">
+                  <p class="muted">Pratinjau gambar utama akan muncul di sini.</p>
+                </div>
+
+                <input type="hidden" id="featuredImageUrl">
+
+                <label for="articleStatus">Status Artikel</label>
+                <select id="articleStatus">
+                  <option value="draft">Simpan sebagai Draft</option>
+                  <option value="published">Terbitkan</option>
+                </select>
+
+              </aside>
             </div>
-            <label for="articleTags">Tag (pisahkan dengan koma)</label><input id="articleTags" placeholder="pendidikan, sekolah, kegiatan">
-            <label>Gambar Utama</label>
-            <input id="featuredImageUpload" type="file" accept="image/jpeg,image/png,image/webp">
-            <div id="featuredImagePreview" class="image-preview hidden"></div>
-            <input id="featuredImageUrl" type="hidden">
-            <p id="articleMessage" class="message"></p>
-            <label>Naskah Artikel</label>
-            <div class="toolbar" role="toolbar" aria-label="Format artikel">
-              <button type="button" data-command="bold"><b>B</b></button><button type="button" data-command="italic"><i>I</i></button><button type="button" data-command="underline"><u>U</u></button>
-              <button type="button" data-command="h2">H2</button><button type="button" data-command="h3">H3</button><button type="button" data-command="bulletList">• Daftar</button><button type="button" data-command="orderedList">1. Daftar</button><button type="button" data-command="blockquote">Kutipan</button><button type="button" data-command="link">Tautan</button><button type="button" data-command="undo">↶</button><button type="button" data-command="redo">↷</button>
-              <label class="upload-inline">＋ Gambar dalam artikel<input id="inlineImageUpload" type="file" accept="image/jpeg,image/png,image/webp" hidden></label>
+
+            <div id="articleMessage" class="message" role="status"></div>
+
+            <div class="editor-actions">
+              <button id="saveDraftButton" type="button" class="secondary-button">
+                Simpan Draft
+              </button>
+              <button id="publishArticleButton" type="submit">
+                Terbitkan Artikel
+              </button>
             </div>
-            <p id="inlineUploadMessage" class="message"></p>
-            <div id="articleEditor" class="editor-box"></div>
-            <div class="form-actions"><button id="saveDraftButton" class="secondary" type="button">Simpan Draft</button><button id="publishArticleButton" class="primary" type="submit">Terbitkan Artikel</button></div>
-            <p class="notice">Penyimpanan artikel dan penerbitan belum aktif sampai endpoint CRUD artikel tersedia di Apps Script.</p>
+
           </form>
+        </section>
+
+      </section>
+
+      <!-- HALAMAN LAIN: MENYUSUL -->
+      <section id="page-kategori" class="admin-page hidden">
+        <section class="content-panel">
+          <h2>Kategori Berita</h2>
+          <p class="muted">Pengelolaan kategori akan dikembangkan berikutnya.</p>
         </section>
       </section>
 
-      <section id="page-kategori" class="admin-page hidden"><div class="panel"><h2>Kategori Berita</h2><p>Pengelolaan kategori akan dihubungkan ke backend berikutnya.</p></div></section>
-      <section id="page-unit" class="admin-page hidden"><div class="panel"><h2>Unit &amp; Ekosistem</h2><p>Pengelolaan direktori unit akan dihubungkan ke backend berikutnya.</p></div></section>
-      <section id="page-pengguna" class="admin-page hidden"><div class="panel"><h2>Pengguna</h2><p>Pengelolaan akun redaksi akan dihubungkan ke backend berikutnya.</p></div></section>
-      <section id="page-aktivitas" class="admin-page hidden"><div class="panel"><h2>Log Aktivitas</h2><p>Log aktivitas akan ditampilkan setelah endpoint tersedia.</p></div></section>
-      <section id="page-pengaturan" class="admin-page hidden"><div class="panel"><h2>Pengaturan</h2><p>Pengaturan media akan dihubungkan ke backend berikutnya.</p></div></section>
-    </main>
-  </div>
+      <section id="page-unit" class="admin-page hidden">
+        <section class="content-panel">
+          <h2>Unit & Ekosistem</h2>
+          <p class="muted">Pengelolaan unit akan dikembangkan berikutnya.</p>
+        </section>
+      </section>
+
+      <section id="page-pengguna" class="admin-page hidden">
+        <section class="content-panel">
+          <h2>Pengguna</h2>
+          <p class="muted">Pengelolaan pengguna akan dikembangkan berikutnya.</p>
+        </section>
+      </section>
+
+      <section id="page-aktivitas" class="admin-page hidden">
+        <section class="content-panel">
+          <h2>Log Aktivitas</h2>
+          <p class="muted">Log aktivitas akan dikembangkan berikutnya.</p>
+        </section>
+      </section>
+
+      <section id="page-pengaturan" class="admin-page hidden">
+        <section class="content-panel">
+          <h2>Pengaturan</h2>
+          <p class="muted">Pengaturan redaksi akan dikembangkan berikutnya.</p>
+        </section>
+      </section>
+
+    </section>
+  </main>
+
+  <script src="/assets/js/admin.js" defer></script>
+</body>
+</html>
+
   <script type="module" src="/assets/js/admin.js"></script>
 </body>
 </html>
