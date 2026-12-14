@@ -1,0 +1,111 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin | Media Ruang Edu Kreasi</title>
+  <link rel="stylesheet" href="/assets/css/admin.css">
+</head>
+<body>
+  <main id="loginPage" class="login-page">
+    <form id="loginForm" class="login-card">
+      <div class="brand-mark">MR</div>
+      <p class="eyebrow">MEDIA RUANG EDU KREASI</p>
+      <h1>Admin Login</h1>
+      <p class="muted">Masuk untuk mengelola ruang redaksi.</p>
+
+      <label for="email">Email Admin</label>
+      <input id="email" type="email" autocomplete="username"
+             placeholder="Email Admin" required>
+
+      <label for="password">Password</label>
+      <input id="password" type="password"
+             autocomplete="current-password"
+             placeholder="Password" required>
+
+      <p id="loginMessage" class="message" role="alert"></p>
+      <button id="loginButton" type="submit">Masuk ke Dashboard</button>
+    </form>
+  </main>
+
+  <main id="dashboardPage" class="dashboard hidden">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-mark">MR</div>
+        <div>
+          <strong>MEDIA RUANG</strong>
+          <small>EDU KREASI</small>
+        </div>
+      </div>
+
+      <nav>
+        <a class="nav-link active" href="#dashboard">Dashboard</a>
+        <a class="nav-link" href="#artikel">Kelola Artikel</a>
+        <a class="nav-link" href="#kategori">Kategori Berita</a>
+        <a class="nav-link" href="#unit">Unit & Ekosistem</a>
+        <a class="nav-link" href="#pengguna">Pengguna</a>
+        <a class="nav-link" href="#aktivitas">Log Aktivitas</a>
+        <a class="nav-link" href="#pengaturan">Pengaturan</a>
+      </nav>
+
+      <button id="logoutButton" class="logout-button" type="button">
+        Keluar
+      </button>
+    </aside>
+
+    <section class="main-content">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">RUANG REDAKSI</p>
+          <h1>Dashboard Admin</h1>
+        </div>
+        <div class="admin-info">
+          <span class="online-dot"></span>
+          <span id="adminEmail">Admin</span>
+        </div>
+      </header>
+
+      <section class="welcome">
+        <h2>Selamat datang di ruang redaksi.</h2>
+        <p>Kelola berita, informasi, dan ekosistem Media Ruang Edu Kreasi.</p>
+      </section>
+
+      <section class="stats-grid">
+        <article class="stat-card">
+          <span>Total Artikel</span>
+          <strong id="totalArticles">—</strong>
+        </article>
+        <article class="stat-card">
+          <span>Berita Terbit</span>
+          <strong id="publishedArticles">—</strong>
+        </article>
+        <article class="stat-card">
+          <span>Draft Artikel</span>
+          <strong id="draftArticles">—</strong>
+        </article>
+        <article class="stat-card">
+          <span>Unit Terdaftar</span>
+          <strong id="totalUnits">—</strong>
+        </article>
+      </section>
+
+      <section class="content-panel">
+        <div>
+          <h2>Ringkasan Redaksi</h2>
+          <p id="dashboardMessage" class="muted">
+            Sesi Admin aktif. Menyiapkan data dashboard...
+          </p>
+        </div>
+        <div class="connection-status">
+          <span class="online-dot"></span>
+          Autentikasi terhubung
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script src="/assets/js/admin.js" defer></script>
+</body>
+</html>
