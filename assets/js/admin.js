@@ -11,9 +11,7 @@ const loginMessage = document.getElementById("loginMessage");
 async function sendAuthRequest(data) {
   const response = await fetch(AUTH_ENDPOINT, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
     cache: "no-store"
   });
@@ -36,8 +34,47 @@ function showLogin(message = "") {
 function showDashboard(email) {
   loginPage.classList.add("hidden");
   dashboardPage.classList.remove("hidden");
-
   document.getElementById("adminEmail").textContent = email;
+}
+
+function setStat(id, value) {
+  const element = document.getElementById(id);
+  if (element) element.textContent = value;
+}
+
+async function loadDashboardStats() {
+  const token = sessionStorage.getItem(TOKEN_KEY);
+
+  if (!token) return;
+
+  setStat("totalArticles", "...");
+  setStat("publishedArticles", "...");
+  setStat("draftArticles", "...");
+  setStat("totalUnits", "...");
+
+  try {
+    const result = await sendAuthRequest({
+      action: "dashboard",
+      token: token
+    });
+
+    if (!result.success || !result.stats) {
+      throw new Error(result.message || "Statistik gagal dimuat.");
+    }
+
+    setStat("totalArticles", result.stats.totalArticles);
+    setStat("publishedArticles", result.stats.publishedArticles);
+    setStat("draftArticles", result.stats.draftArticles);
+    setStat("totalUnits", result.stats.totalUnits);
+
+  } catch (error) {
+    console.error("Gagal memuat statistik:", error);
+
+    setStat("totalArticles", "—");
+    setStat("publishedArticles", "—");
+    setStat("draftArticles", "—");
+    setStat("totalUnits", "—");
+  }
 }
 
 async function verifyLogin() {
@@ -61,6 +98,8 @@ async function verifyLogin() {
     }
 
     showDashboard(result.email);
+    await loadDashboardStats();
+
   } catch (error) {
     showLogin("Tidak dapat memverifikasi sesi. Silakan coba lagi.");
   }
@@ -88,10 +127,10 @@ loginForm.addEventListener("submit", async function(event) {
     }
 
     sessionStorage.setItem(TOKEN_KEY, result.token);
-
     document.getElementById("password").value = "";
 
     showDashboard(result.email);
+    await loadDashboardStats();
 
   } catch (error) {
     loginMessage.textContent = error.message || "Terjadi kesalahan.";
@@ -112,7 +151,7 @@ document.getElementById("logoutButton").addEventListener("click", async function
       });
     }
   } catch (error) {
-    // Token lokal tetap dihapus meskipun server tidak merespons.
+    // Token lokal tetap dihapus.
   } finally {
     sessionStorage.removeItem(TOKEN_KEY);
     showLogin("Kamu sudah keluar dari dashboard.");
