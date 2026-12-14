@@ -1,0 +1,122 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tes Login Admin - Media Ruang Edu Kreasi</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f4f8;
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .panel {
+      background: white;
+      padding: 28px;
+      border-radius: 14px;
+      width: min(360px, calc(100% - 56px));
+      box-shadow: 0 5px 25px #0001;
+    }
+    input, button {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 12px;
+      margin-top: 12px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background: #142b4a;
+      color: white;
+      cursor: pointer;
+      border: 0;
+    }
+    button:disabled { opacity: .6; }
+    #result { margin-top: 16px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <h2>Login Admin</h2>
+    <p>Tes autentikasi Media Ruang Edu Kreasi.</p>
+
+    <form id="loginForm">
+      <input
+        type="email"
+        id="email"
+        placeholder="Email Admin"
+        autocomplete="username"
+        required
+      >
+      <input
+        type="password"
+        id="password"
+        placeholder="Password"
+        autocomplete="current-password"
+        required
+      >
+      <button id="submitButton" type="submit">
+        Tes Login
+      </button>
+    </form>
+
+    <div id="result" role="status"></div>
+  </main>
+
+  <script>
+    const form = document.getElementById("loginForm");
+    const result = document.getElementById("result");
+    const button = document.getElementById("submitButton");
+
+    form.addEventListener("submit", async function(event) {
+      event.preventDefault();
+
+      button.disabled = true;
+      result.textContent = "Sedang menguji login...";
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+
+      try {
+        const response = await fetch(
+          "/.netlify/functions/admin-auth",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              action: "login",
+              email: email,
+              password: password
+            })
+          }
+        );
+
+        const data = await response.json();
+
+        if (data.success) {
+          result.textContent =
+            "Login berhasil! Backend menerima akun Admin.";
+          result.style.color = "green";
+        } else {
+          result.textContent =
+            "Login gagal: " + (data.message || "Periksa email dan password.");
+          result.style.color = "red";
+        }
+      } catch (error) {
+        result.textContent =
+          "Koneksi gagal. Periksa Netlify Function dan backend.";
+        result.style.color = "red";
+      } finally {
+        document.getElementById("password").value = "";
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
