@@ -24,3 +24,4 @@ Portal berita statis tahap awal untuk Netlify, dengan rancangan backend Google A
 - Jangan pernah menyimpan password dalam bentuk teks biasa di Google Sheets.
 - Backend Apps Script pada `gas/Code.gs` masih fondasi awal, bukan sistem login produksi.
 - Saat menghubungkan API, gunakan data yang sudah disanitasi dan batasi data publik hanya untuk artikel berstatus `Terbit`.
+- Update website Media Ruang Edu Kreasi
