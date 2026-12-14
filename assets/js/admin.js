@@ -77,29 +77,59 @@ async function loadDashboardStats() {
 }
 
 /* NAVIGASI ADMIN */
+
 function initNavigation() {
-  const navLinks = document.querySelectorAll("[data-page]");
+  const nav = document.getElementById("adminNavigation");
+  if (!nav) return;
+
+  const navLinks = nav.querySelectorAll("[data-page]");
   const pages = document.querySelectorAll(".admin-page");
+  const title = document.getElementById("pageTitle");
+
+  function openPage(pageName) {
+    const targetPage = document.getElementById(`page-${pageName}`);
+
+    if (!targetPage) return;
+
+    pages.forEach(page => {
+      page.classList.toggle("hidden", page !== targetPage);
+    });
+
+    navLinks.forEach(link => {
+      const active = link.dataset.page === pageName;
+      link.classList.toggle("active", active);
+    });
+
+    const activeLink = [...navLinks].find(
+      link => link.dataset.page === pageName
+    );
+
+    if (title && activeLink) {
+      title.textContent = activeLink.textContent.trim();
+    }
+
+    if (pageName === "dashboard") {
+      loadDashboardStats();
+    }
+  }
 
   navLinks.forEach(link => {
     link.addEventListener("click", event => {
       event.preventDefault();
 
-      const target = link.dataset.page;
+      const pageName = link.dataset.page;
 
-      pages.forEach(page => {
-        page.classList.toggle("hidden", page.id !== `page-${target}`);
-      });
-
-      navLinks.forEach(item => item.classList.remove("active"));
-      link.classList.add("active");
-
-      const title = document.getElementById("pageTitle");
-      if (title) title.textContent = link.textContent.trim();
-
-      if (target === "dashboard") loadDashboardStats();
+      openPage(pageName);
+      history.replaceState(null, "", `#${pageName}`);
     });
   });
+
+  const initialPage = location.hash.replace("#", "");
+  const validPage = [...navLinks].some(
+    link => link.dataset.page === initialPage
+  );
+
+  openPage(validPage ? initialPage : "dashboard");
 }
 
 /* EDITOR TIPTAP */
@@ -254,11 +284,14 @@ function initImageUploads() {
 }
 
 /* FORM EDITOR */
+
 function initArticleForm() {
   const newButton = document.getElementById("newArticleButton");
   const listSection = document.getElementById("articleListSection");
   const editorSection = document.getElementById("articleEditorSection");
+  const closeEditorButton = document.getElementById("closeEditorButton");
 
+  // Buka editor artikel baru
   if (newButton && editorSection && listSection) {
     newButton.addEventListener("click", () => {
       listSection.classList.add("hidden");
@@ -267,8 +300,47 @@ function initArticleForm() {
       document.getElementById("articleForm")?.reset();
 
       if (articleEditor) {
-        articleEditor.commands.setContent("<p>Mulai tulis berita di sini...</p>");
+        articleEditor.commands.setContent(
+          "<p>Mulai tulis berita di sini...</p>"
+        );
       }
+
+      const message = document.getElementById("articleMessage");
+
+      if (message) {
+        message.textContent =
+          "Editor siap. Penyimpanan artikel akan diaktifkan setelah backend CRUD selesai.";
+      }
+
+      document.getElementById("editorHeading").textContent =
+        "Tulis Artikel Baru";
+    });
+  }
+
+  // Tombol kembali ke daftar artikel
+  if (closeEditorButton && editorSection && listSection) {
+    closeEditorButton.addEventListener("click", () => {
+      editorSection.classList.add("hidden");
+      listSection.classList.remove("hidden");
+    });
+  }
+
+  // Form artikel sementara
+  const form = document.getElementById("articleForm");
+
+  if (form) {
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+
+      const message = document.getElementById("articleMessage");
+
+      if (message) {
+        message.textContent =
+          "Penyimpanan artikel belum aktif. Backend artikel perlu diselesaikan terlebih dahulu.";
+      }
+    });
+  }
+}
 
       const message = document.getElementById("articleMessage");
       if (message) {
