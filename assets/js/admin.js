@@ -256,7 +256,7 @@ function initArticleEditor() {
         redo: () => chain.redo().run()
       };
 
-      if (commands[command]) {
+            if (commands[command]) {
         commands[command]();
       }
 
@@ -271,8 +271,8 @@ function initArticleEditor() {
         }
       }
     });
+  });
 }
-
 /* =========================================
    UPLOAD GAMBAR GOOGLE DRIVE
 ========================================= */
