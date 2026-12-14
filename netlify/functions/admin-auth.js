@@ -1,6 +1,6 @@
 
 const APPS_SCRIPT_URL =
-  "https://script.google.com/macros/s/AKfycbzYCQY-yl4YuLbdUK7ZSDzZGEkjPVud5s45Eu8ZlVCuKSFsiOYr2yWwTTNmygPQ7KM_JQ/exec";
+  "https://script.google.com/macros/s/AKfycby-QOCIxbGhEa1y2p_theOibt53D94mV8I8f8lztrRHugA7COCv48mVKUszkuewXDi8yw/exec";
 
 exports.handler = async (event) => {
   const headers = {
