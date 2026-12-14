@@ -1,16 +1,11 @@
-
 // Media Ruang Edu Kreasi — integrasi Google Sheets + Apps Script
 const API_URL = "https://script.google.com/macros/s/AKfycbxjKDB-g3ZPduGxrFmyvfXQyGwX2KeQb7u5PPFHs-ynm-0SnwL9YEqHb73sTOhx7Xx_Yw/exec";
 
 const today = document.getElementById("today");
 const year = document.getElementById("year");
-
 if (today) {
   today.textContent = new Intl.DateTimeFormat("id-ID", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric"
+    weekday: "long", day: "numeric", month: "long", year: "numeric"
   }).format(new Date());
 }
 if (year) year.textContent = new Date().getFullYear();
@@ -18,7 +13,6 @@ if (year) year.textContent = new Date().getFullYear();
 // Navigasi mobile
 const menuToggle = document.getElementById("menuToggle");
 const mainNav = document.getElementById("mainNav");
-
 if (menuToggle && mainNav) {
   menuToggle.addEventListener("click", () => {
     const open = mainNav.classList.toggle("open");
@@ -31,7 +25,6 @@ const newsGrid = document.getElementById("newsGrid");
 const categoryFilters = document.getElementById("categoryFilters");
 const emptyState = document.getElementById("emptyState");
 const leadCard = document.querySelector(".lead-card");
-
 let allArticles = [];
 
 function safeImageUrl(value) {
@@ -48,11 +41,8 @@ function formatDate(value) {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
-
   return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric"
+    day: "numeric", month: "long", year: "numeric"
   }).format(date);
 }
 
@@ -60,30 +50,18 @@ function getArticleDate(article) {
   return article.published_at || article.created_at || "";
 }
 
-// Mengambil data API menggunakan JSONP
+// Apps Script menyediakan JSONP callback agar permintaan lintas domain dapat dibaca.
 function loadArticles() {
   return new Promise((resolve, reject) => {
-    const callbackName =
-      "mrekCallback_" + Date.now() + "_" +
-      Math.floor(Math.random() * 10000);
-
+    const callbackName = "mrekCallback_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
     const script = document.createElement("script");
-
-    const timeout = window.setTimeout(() => {
-      finish(new Error("Waktu koneksi API habis."));
-    }, 15000);
+    const timeout = window.setTimeout(() => finish(new Error("Waktu koneksi API habis.")), 15000);
 
     function cleanup() {
       window.clearTimeout(timeout);
       script.remove();
-
-      try {
-        delete window[callbackName];
-      } catch (_) {
-        window[callbackName] = undefined;
-      }
+      try { delete window[callbackName]; } catch (_) { window[callbackName] = undefined; }
     }
-
     function finish(error, data) {
       cleanup();
       if (error) reject(error);
@@ -91,122 +69,57 @@ function loadArticles() {
     }
 
     window[callbackName] = (data) => finish(null, data);
-
-    script.onerror = () => {
-      finish(new Error("Tidak dapat menghubungi Google Apps Script."));
-    };
-
-    script.src =
-      API_URL +
-      "?action=articles&limit=100&callback=" +
-      encodeURIComponent(callbackName);
-
+    script.onerror = () => finish(new Error("Tidak dapat menghubungi API Google Apps Script."));
+    script.src = API_URL + "?action=articles&limit=100&callback=" + encodeURIComponent(callbackName);
     document.body.appendChild(script);
   });
 }
 
 function createTextElement(tag, className, text) {
   const element = document.createElement(tag);
-
   if (className) element.className = className;
   element.textContent = text || "";
-
   return element;
 }
 
-// Membuka berita lengkap
 function openArticle(article) {
   let dialog = document.getElementById("articleDialog");
-
   if (!dialog) {
     dialog = document.createElement("dialog");
     dialog.id = "articleDialog";
-
-    dialog.style.cssText =
-      "width:min(760px,calc(100% - 28px));" +
-      "max-height:85vh;overflow:auto;border:0;" +
-      "border-radius:8px;padding:28px;color:#172334;" +
-      "box-shadow:0 20px 70px #0005";
-
+    dialog.style.cssText = "width:min(760px,calc(100% - 28px));max-height:85vh;overflow:auto;border:0;border-radius:8px;padding:28px;color:#172334;box-shadow:0 20px 70px #0005";
     document.body.appendChild(dialog);
   }
 
   dialog.replaceChildren();
-
-  const close = createTextElement(
-    "button",
-    "article-dialog-close",
-    "Tutup ×"
-  );
-
+  const close = createTextElement("button", "article-dialog-close", "Tutup ×");
   close.type = "button";
-  close.style.cssText =
-    "float:right;border:0;background:#142d50;" +
-    "color:#fff;padding:8px 12px;border-radius:4px;" +
-    "cursor:pointer";
-
+  close.style.cssText = "float:right;border:0;background:#142d50;color:#fff;padding:8px 12px;border-radius:4px;cursor:pointer";
   close.addEventListener("click", () => dialog.close());
   dialog.appendChild(close);
 
-  const category = createTextElement(
-    "div",
-    "eyebrow",
-    article.kategori || "BERITA"
-  );
-
-  const title = createTextElement(
-    "h2",
-    "",
-    article.judul || "Tanpa judul"
-  );
-
-  title.style.cssText =
-    "font-family:'Playfair Display',serif;" +
-    "color:#142d50;line-height:1.25;margin:16px 0 8px";
-
-  const metaText = [
-    article.penulis,
-    formatDate(getArticleDate(article))
-  ].filter(Boolean).join(" • ");
-
+  const category = createTextElement("div", "eyebrow", article.kategori || "BERITA");
+  const title = createTextElement("h2", "", article.judul || "Tanpa judul");
+  title.style.cssText = "font-family:'Playfair Display',serif;color:#142d50;line-height:1.25;margin:16px 0 8px";
+  const metaText = [article.penulis, formatDate(getArticleDate(article))].filter(Boolean).join(" • ");
   const meta = createTextElement("p", "news-meta", metaText);
-
-  dialog.append(category, title, meta);
-
   const imageUrl = safeImageUrl(article.gambar_url);
-
+  dialog.append(category, title, meta);
   if (imageUrl) {
     const image = document.createElement("img");
     image.src = imageUrl;
     image.alt = article.judul || "Foto berita";
-
-    image.style.cssText =
-      "width:100%;max-height:360px;object-fit:cover;" +
-      "margin:12px 0;border-radius:5px";
-
+    image.style.cssText = "width:100%;max-height:360px;object-fit:cover;margin:12px 0;border-radius:5px";
     dialog.appendChild(image);
   }
-
-  const body = createTextElement(
-    "div",
-    "article-full-text",
-    article.isi || article.ringkasan ||
-    "Isi berita belum tersedia."
-  );
-
-  body.style.cssText =
-    "white-space:pre-wrap;line-height:1.8;margin-top:18px";
-
+  const body = createTextElement("div", "article-full-text", article.isi || article.ringkasan || "Isi berita belum tersedia.");
+  body.style.cssText = "white-space:pre-wrap;line-height:1.8;margin-top:18px";
   dialog.appendChild(body);
 
-  if (typeof dialog.showModal === "function") {
-    dialog.showModal();
-  } else {
-    dialog.setAttribute("open", "open");
-  }
+  if (typeof dialog.showModal === "function") dialog.showModal();
+  else dialog.setAttribute("open", "open");
 }
 
-// Membuat kartu berita
 function createNewsCard(article) {
   const card = document.createElement("article");
   card.className = "news-card";
@@ -214,12 +127,7 @@ function createNewsCard(article) {
   const imageLink = document.createElement("a");
   imageLink.className = "news-image";
   imageLink.href = "#baca-berita";
-
-  imageLink.setAttribute(
-    "aria-label",
-    "Baca " + (article.judul || "berita")
-  );
-
+  imageLink.setAttribute("aria-label", "Baca " + (article.judul || "berita"));
   imageLink.addEventListener("click", (event) => {
     event.preventDefault();
     openArticle(article);
@@ -227,71 +135,34 @@ function createNewsCard(article) {
 
   const image = document.createElement("img");
   const imageUrl = safeImageUrl(article.gambar_url);
-
-  image.src = imageUrl ||
-    "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=800&q=80";
-
+  if (imageUrl) image.src = imageUrl;
+  else image.src = "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=800&q=80";
   image.alt = article.judul || "Foto berita";
   image.loading = "lazy";
-
   imageLink.appendChild(image);
-
-  imageLink.appendChild(
-    createTextElement(
-      "span",
-      "image-label",
-      article.kategori || "BERITA"
-    )
-  );
+  imageLink.appendChild(createTextElement("span", "image-label", article.kategori || "BERITA"));
 
   const body = document.createElement("div");
   body.className = "news-body";
-
-  const metaText = [
-    article.penulis || "RUANG EDU KREASI",
-    formatDate(getArticleDate(article))
-  ].filter(Boolean).join(" • ");
-
-  body.appendChild(
-    createTextElement("span", "news-meta", metaText)
-  );
+  const metaText = [article.penulis || "RUANG EDU KREASI", formatDate(getArticleDate(article))].filter(Boolean).join(" • ");
+  body.appendChild(createTextElement("span", "news-meta", metaText));
 
   const heading = document.createElement("h3");
-
-  const titleLink = createTextElement(
-    "a",
-    "",
-    article.judul || "Tanpa judul"
-  );
-
+  const titleLink = createTextElement("a", "", article.judul || "Tanpa judul");
   titleLink.href = "#baca-berita";
-
   titleLink.addEventListener("click", (event) => {
     event.preventDefault();
     openArticle(article);
   });
-
   heading.appendChild(titleLink);
   body.appendChild(heading);
-
-  body.appendChild(
-    createTextElement(
-      "p",
-      "",
-      article.ringkasan ||
-      "Baca informasi selengkapnya dari Media Ruang Edu Kreasi."
-    )
-  );
+  body.appendChild(createTextElement("p", "", article.ringkasan || "Baca informasi selengkapnya dari Media Ruang Edu Kreasi."));
 
   const readMore = document.createElement("a");
   readMore.className = "read-more";
   readMore.href = "#baca-berita";
   readMore.append("Baca selengkapnya ");
-
-  readMore.appendChild(
-    createTextElement("span", "", "→")
-  );
-
+  readMore.appendChild(createTextElement("span", "", "→"));
   readMore.addEventListener("click", (event) => {
     event.preventDefault();
     openArticle(article);
@@ -299,77 +170,46 @@ function createNewsCard(article) {
 
   body.appendChild(readMore);
   card.append(imageLink, body);
-
   return card;
 }
 
-// Filter kategori otomatis
 function renderFilters(articles) {
   if (!categoryFilters) return;
-
-  const categories = [
-    ...new Set(
-      articles
-        .map(item => String(item.kategori || "").trim())
-        .filter(Boolean)
-    )
-  ].sort((a, b) => a.localeCompare(b, "id"));
-
+  const categories = [...new Set(articles.map(item => String(item.kategori || "").trim()).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, "id"));
   categoryFilters.replaceChildren();
 
   ["Semua", ...categories].forEach((category, index) => {
-    const button = createTextElement(
-      "button",
-      "filter-chip" + (index === 0 ? " selected" : ""),
-      category
-    );
-
+    const button = createTextElement("button", "filter-chip" + (index === 0 ? " selected" : ""), category);
     button.type = "button";
     button.dataset.category = category;
-
     button.addEventListener("click", () => {
-      categoryFilters
-        .querySelectorAll(".filter-chip")
-        .forEach(item => item.classList.remove("selected"));
-
+      categoryFilters.querySelectorAll(".filter-chip").forEach(item => item.classList.remove("selected"));
       button.classList.add("selected");
       renderNews(category);
     });
-
     categoryFilters.appendChild(button);
   });
 }
 
-// Menampilkan berita
 function renderNews(category = "Semua") {
   if (!newsGrid) return;
-
   const filtered = category === "Semua"
     ? allArticles
-    : allArticles.filter(item =>
-        String(item.kategori || "").toLowerCase() ===
-        category.toLowerCase()
-      );
+    : allArticles.filter(item => String(item.kategori || "").toLowerCase() === category.toLowerCase());
 
   newsGrid.replaceChildren();
-
-  filtered.forEach(article => {
-    newsGrid.appendChild(createNewsCard(article));
-  });
-
+  filtered.forEach(article => newsGrid.appendChild(createNewsCard(article)));
   if (emptyState) {
     emptyState.textContent = category === "Semua"
       ? "Belum ada berita yang diterbitkan. Berita akan tampil di sini setelah redaksi menerbitkannya."
       : "Belum ada berita pada kategori " + category + ".";
-
     emptyState.hidden = filtered.length > 0;
   }
 }
 
-// Mengisi berita utama
 function renderLead(article) {
   if (!leadCard || !article) return;
-
   const image = leadCard.querySelector(".lead-image");
   const pill = leadCard.querySelector(".category-pill");
   const title = leadCard.querySelector(".lead-content h1");
@@ -380,23 +220,12 @@ function renderLead(article) {
     image.src = safeImageUrl(article.gambar_url);
     image.alt = article.judul || "Berita utama";
   }
-
-  if (pill) {
-    pill.textContent = article.kategori || "BERITA UTAMA";
-  }
-
-  if (title) {
-    title.textContent = article.judul || "Berita utama";
-  }
-
-  if (summary) {
-    summary.textContent =
-      article.ringkasan ||
-      "Baca berita terbaru dari Media Ruang Edu Kreasi.";
-  }
-
+  if (pill) pill.textContent = article.kategori || "BERITA UTAMA";
+  if (title) title.textContent = article.judul || "Berita utama";
+  if (summary) summary.textContent = article.ringkasan || "Baca berita terbaru dari Media Ruang Edu Kreasi.";
   if (link) {
     link.href = "#baca-berita";
+    link.innerHTML = "Baca Berita <span>→</span>";
     link.addEventListener("click", (event) => {
       event.preventDefault();
       openArticle(article);
@@ -404,41 +233,21 @@ function renderLead(article) {
   }
 }
 
-// Menjalankan integrasi
 async function initNews() {
   if (!newsGrid) return;
-
   try {
     const response = await loadArticles();
-
-    if (
-      !response ||
-      response.success !== true ||
-      !Array.isArray(response.articles)
-    ) {
-      throw new Error(
-        response && response.message
-          ? response.message
-          : "Format respons API tidak sesuai."
-      );
+    if (!response || response.success !== true || !Array.isArray(response.articles)) {
+      throw new Error(response && response.message ? response.message : "Format respons API tidak sesuai.");
     }
-
     allArticles = response.articles;
-
     renderFilters(allArticles);
     renderNews("Semua");
-
-    if (allArticles.length > 0) {
-      renderLead(allArticles[0]);
-    }
-
+    if (allArticles.length) renderLead(allArticles[0]);
   } catch (error) {
     console.error("Media Ruang Edu Kreasi API:", error);
-
     if (emptyState) {
-      emptyState.textContent =
-        "Berita belum dapat dimuat. Silakan muat ulang halaman beberapa saat lagi.";
-
+      emptyState.textContent = "Berita belum dapat dimuat. Silakan muat ulang halaman beberapa saat lagi.";
       emptyState.hidden = false;
     }
   }
