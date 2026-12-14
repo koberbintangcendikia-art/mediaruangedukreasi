@@ -1,5 +1,17 @@
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby-QOCIxbGhEa1y2p_theOibt53D94mV8I8f8lztrRHugA7COCv48mVKUszkuewXDi8yw/exec";
-const ALLOWED_ACTIONS = new Set(["login", "verify", "logout", "changePassword", "dashboard", "uploadImage"]);
+const ALLOWED_ACTIONS = new Set([
+  "login",
+  "verify",
+  "logout",
+  "changePassword",
+  "dashboard",
+  "uploadImage",
+  "listArticles",
+  "saveArticle",
+  "publishArticle",
+  "unpublishArticle",
+  "deleteArticle"
+]);
 
 exports.handler = async function(event) {
   const headers = {
