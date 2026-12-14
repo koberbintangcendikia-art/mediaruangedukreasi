@@ -11,15 +11,17 @@ const TOKEN_KEY = "mre_admin_session";
 let editor = null;
 let dashboardInitialized = false;
 let articles = [];
-let editorMode = "draft";
+let currentArticle = null;
 
-const $ = id => document.getElementById(id);
+const $ = (id) => document.getElementById(id);
 
 const loginPage = $("loginPage");
 const dashboardPage = $("dashboardPage");
 const loginForm = $("loginForm");
 const loginButton = $("loginButton");
 const loginMessage = $("loginMessage");
+
+const ARTICLE_PLACEHOLDER = "<p>Mulai tulis berita di sini...</p>";
 
 async function request(data) {
   const response = await fetch(AUTH_ENDPOINT, {
@@ -63,6 +65,13 @@ function showDashboard(email) {
   if ($("adminEmail")) $("adminEmail").textContent = email || "Admin";
 }
 
+function setMessage(id, message, isError = false) {
+  const element = $(id);
+  if (!element) return;
+  element.textContent = message;
+  element.classList.toggle("error", isError);
+}
+
 function setStat(id, value) {
   if ($(id)) $(id).textContent = value ?? 0;
 }
@@ -76,22 +85,23 @@ async function loadStats() {
 
   try {
     const result = await request({ action: "dashboard", token });
-    if (!result.stats) throw new Error("Data statistik tidak tersedia.");
+    if (!result.stats) throw new Error("Data statistik tidak ditemukan.");
 
     setStat("totalArticles", result.stats.totalArticles);
     setStat("publishedArticles", result.stats.publishedArticles);
     setStat("draftArticles", result.stats.draftArticles);
     setStat("totalUnits", result.stats.totalUnits);
+
+    setMessage("dashboardMessage", "Data dashboard berhasil dimuat.");
   } catch (error) {
     console.error("Statistik dashboard:", error);
     ["totalArticles", "publishedArticles", "draftArticles", "totalUnits"]
       .forEach(id => setStat(id, "—"));
-
-    if ($("dashboardMessage")) {
-      $("dashboardMessage").textContent = error.message;
-    }
+    setMessage("dashboardMessage", error.message, true);
   }
 }
+
+/* NAVIGASI */
 
 function initNavigation() {
   const nav = $("adminNavigation");
@@ -128,6 +138,8 @@ function initNavigation() {
   openPage(links.some(link => link.dataset.page === hash) ? hash : "dashboard");
 }
 
+/* EDITOR TIPTAP */
+
 function initEditor() {
   const element = $("articleEditor");
   if (!element || editor) return;
@@ -147,7 +159,7 @@ function initEditor() {
         allowBase64: false
       })
     ],
-    content: "<p>Mulai tulis berita di sini...</p>",
+    content: ARTICLE_PLACEHOLDER,
     editorProps: {
       attributes: {
         class: "article-editor-content",
@@ -156,46 +168,47 @@ function initEditor() {
     }
   });
 
-  const toolbar = $("editorToolbar");
-  toolbar?.addEventListener("click", event => {
-    const button = event.target.closest("[data-command]");
-    if (!button || !editor) return;
+  document.querySelectorAll("[data-command]").forEach(button => {
+    button.addEventListener("click", () => {
+      if (!editor) return;
 
-    const command = button.dataset.command;
-    const chain = editor.chain().focus();
+      const command = button.dataset.command;
+      const chain = editor.chain().focus();
 
-    const commands = {
-      bold: () => chain.toggleBold().run(),
-      italic: () => chain.toggleItalic().run(),
-      underline: () => chain.toggleUnderline().run(),
-      h2: () => chain.toggleHeading({ level: 2 }).run(),
-      h3: () => chain.toggleHeading({ level: 3 }).run(),
-      bulletList: () => chain.toggleBulletList().run(),
-      orderedList: () => chain.toggleOrderedList().run(),
-      blockquote: () => chain.toggleBlockquote().run(),
-      undo: () => chain.undo().run(),
-      redo: () => chain.redo().run()
-    };
+      const commands = {
+        bold: () => chain.toggleBold().run(),
+        italic: () => chain.toggleItalic().run(),
+        underline: () => chain.toggleUnderline().run(),
+        h2: () => chain.toggleHeading({ level: 2 }).run(),
+        h3: () => chain.toggleHeading({ level: 3 }).run(),
+        bulletList: () => chain.toggleBulletList().run(),
+        orderedList: () => chain.toggleOrderedList().run(),
+        blockquote: () => chain.toggleBlockquote().run(),
+        undo: () => chain.undo().run(),
+        redo: () => chain.redo().run()
+      };
 
-    if (commands[command]) commands[command]();
+      if (commands[command]) commands[command]();
 
-    if (command === "link") {
-      const url = prompt("Masukkan alamat tautan:");
-      if (url) {
-        try {
-          const parsed = new URL(url);
-          if (!["http:", "https:"].includes(parsed.protocol)) {
-            throw new Error("Alamat tautan harus menggunakan HTTP atau HTTPS.");
+      if (command === "link") {
+        const url = prompt("Masukkan alamat tautan:");
+        if (url) {
+          try {
+            const parsed = new URL(url);
+            if (!["http:", "https:"].includes(parsed.protocol)) {
+              throw new Error("Tautan harus menggunakan HTTP atau HTTPS.");
+            }
+            editor.chain().focus().extendMarkRange("link").setLink({ href: parsed.href }).run();
+          } catch {
+            alert("Alamat tautan tidak valid.");
           }
-          editor.chain().focus().extendMarkRange("link")
-            .setLink({ href: parsed.href }).run();
-        } catch (error) {
-          alert(error.message || "Alamat tautan tidak valid.");
         }
       }
-    }
+    });
   });
 }
+
+/* UPLOAD GAMBAR */
 
 async function uploadImage(file) {
   if (!file) throw new Error("Pilih gambar terlebih dahulu.");
@@ -229,6 +242,29 @@ async function uploadImage(file) {
   return result.image;
 }
 
+function showFeaturedImage(url) {
+  const preview = $("featuredImagePreview");
+  if (!preview) return;
+
+  preview.replaceChildren();
+
+  if (!url) {
+    const note = document.createElement("p");
+    note.className = "muted";
+    note.textContent = "Pratinjau gambar utama akan muncul di sini.";
+    preview.appendChild(note);
+    preview.classList.add("hidden");
+    return;
+  }
+
+  const img = document.createElement("img");
+  img.src = url;
+  img.alt = "Pratinjau gambar utama";
+  img.loading = "lazy";
+  preview.appendChild(img);
+  preview.classList.remove("hidden");
+}
+
 function initImageUploads() {
   const featured = $("featuredImageUpload");
   const inline = $("inlineImageUpload");
@@ -237,26 +273,14 @@ function initImageUploads() {
     const file = featured.files?.[0];
     if (!file) return;
 
-    const message = $("articleMessage");
-
     try {
-      if (message) message.textContent = "Mengunggah gambar utama...";
-
+      setMessage("articleMessage", "Mengunggah gambar utama...");
       const image = await uploadImage(file);
       $("featuredImageUrl").value = image.url;
-
-      const preview = $("featuredImagePreview");
-      if (preview) {
-        const img = document.createElement("img");
-        img.src = image.url;
-        img.alt = "Pratinjau gambar utama";
-        preview.replaceChildren(img);
-        preview.classList.remove("hidden");
-      }
-
-      if (message) message.textContent = "Gambar utama berhasil diunggah.";
+      showFeaturedImage(image.url);
+      setMessage("articleMessage", "Gambar utama berhasil diunggah.");
     } catch (error) {
-      if (message) message.textContent = error.message;
+      setMessage("articleMessage", error.message, true);
     } finally {
       featured.value = "";
     }
@@ -266,48 +290,103 @@ function initImageUploads() {
     const file = inline.files?.[0];
     if (!file) return;
 
-    const message = $("inlineUploadMessage");
-
     try {
-      if (message) message.textContent = "Mengunggah gambar...";
-
+      setMessage("inlineUploadMessage", "Mengunggah gambar...");
       const image = await uploadImage(file);
       editor?.chain().focus().setImage({
         src: image.url,
         alt: file.name
       }).run();
-
-      if (message) message.textContent = "Gambar berhasil dimasukkan ke artikel.";
+      setMessage("inlineUploadMessage", "Gambar berhasil dimasukkan ke artikel.");
     } catch (error) {
-      if (message) message.textContent = error.message;
+      setMessage("inlineUploadMessage", error.message, true);
     } finally {
       inline.value = "";
     }
   });
 }
 
-function normalizeStatus(status) {
-  return status === "published" ? "terbit" : status;
+/* FORM ARTIKEL */
+
+function showArticleList() {
+  $("articleEditorSection")?.classList.add("hidden");
+  $("articleListSection")?.classList.remove("hidden");
 }
 
-function formatDate(value) {
-  if (!value) return "-";
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return String(value);
-
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric"
-  }).format(date);
+function showArticleEditor() {
+  $("articleListSection")?.classList.add("hidden");
+  $("articleEditorSection")?.classList.remove("hidden");
 }
 
-function makeElement(tag, className, value) {
-  const element = document.createElement(tag);
-  if (className) element.className = className;
-  if (value !== undefined) element.textContent = value;
-  return element;
+function resetArticleForm() {
+  $("articleForm")?.reset();
+  $("articleId").value = "";
+  $("featuredImageUrl").value = "";
+  $("articleStatus").value = "draft";
+
+  editor?.commands.setContent(ARTICLE_PLACEHOLDER);
+  showFeaturedImage("");
+  setMessage("articleMessage", "");
+  setMessage("inlineUploadMessage", "");
+
+  currentArticle = null;
+
+  if ($("editorHeading")) $("editorHeading").textContent = "Tulis Artikel Baru";
+  if ($("publishArticleButton")) $("publishArticleButton").textContent = "Terbitkan Artikel";
+}
+
+function newArticle() {
+  resetArticleForm();
+  showArticleEditor();
+}
+
+function fieldValue(article, ...keys) {
+  for (const key of keys) {
+    if (article?.[key] !== undefined && article[key] !== null) {
+      return article[key];
+    }
+  }
+  return "";
+}
+
+function editArticle(article) {
+  if (!article) return;
+
+  currentArticle = article;
+
+  $("articleId").value = fieldValue(article, "id");
+  $("articleTitle").value = fieldValue(article, "judul", "title");
+  $("articleSummary").value = fieldValue(article, "ringkasan", "summary");
+  $("articleCategory").value = fieldValue(article, "kategori", "category");
+  $("articleSubcategory").value = fieldValue(article, "subkategori", "subcategory");
+  $("articleAuthor").value = fieldValue(article, "penulis", "author");
+  $("articleUnit").value = fieldValue(article, "unit_id", "unit", "nama_unit");
+  $("articleTags").value = fieldValue(article, "tag", "tags");
+  $("featuredImageUrl").value = fieldValue(article, "gambar_url", "imageUrl");
+  $("articleStatus").value = fieldValue(article, "status") === "terbit" ? "terbit" : "draft";
+
+  editor?.commands.setContent(
+    fieldValue(article, "isi", "content") || ARTICLE_PLACEHOLDER
+  );
+
+  showFeaturedImage($("featuredImageUrl").value);
+
+  if ($("editorHeading")) $("editorHeading").textContent = "Edit Artikel";
+  if ($("publishArticleButton")) {
+    $("publishArticleButton").textContent =
+      $("articleStatus").value === "terbit" ? "Simpan Perubahan" : "Terbitkan Artikel";
+  }
+
+  setMessage("articleMessage", "");
+  showArticleEditor();
+}
+
+/* DAFTAR ARTIKEL */
+
+function normalizeArticleList(result) {
+  if (Array.isArray(result.articles)) return result.articles;
+  if (Array.isArray(result.data)) return result.data;
+  return [];
 }
 
 async function loadArticles() {
@@ -322,172 +401,138 @@ async function loadArticles() {
       token: getToken()
     });
 
-    articles = Array.isArray(result.articles) ? result.articles : [];
-    updateCategoryFilter();
+    articles = normalizeArticleList(result);
+    populateCategoryFilter();
     renderArticles();
   } catch (error) {
     console.error("Daftar artikel:", error);
-    container.textContent = "Gagal memuat artikel: " + error.message;
+    container.textContent = `Gagal memuat artikel: ${error.message}`;
   }
 }
 
-function updateCategoryFilter() {
+function populateCategoryFilter() {
   const select = $("articleCategoryFilter");
   if (!select) return;
 
-  const current = select.value;
+  const selected = select.value;
   const categories = [...new Set(
-    articles.map(article => String(article.kategori || "").trim()).filter(Boolean)
+    articles.map(article => String(fieldValue(article, "kategori", "category")).trim())
+      .filter(Boolean)
   )].sort((a, b) => a.localeCompare(b, "id"));
 
-  select.replaceChildren(new Option("Semua Kategori", ""));
+  select.replaceChildren();
+
+  const allOption = document.createElement("option");
+  allOption.value = "";
+  allOption.textContent = "Semua Kategori";
+  select.appendChild(allOption);
 
   categories.forEach(category => {
-    select.add(new Option(category, category));
+    const option = document.createElement("option");
+    option.value = category;
+    option.textContent = category;
+    select.appendChild(option);
   });
 
-  select.value = categories.includes(current) ? current : "";
+  select.value = categories.includes(selected) ? selected : "";
+}
+
+function createActionButton(label, action, id, className = "secondary-button") {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = label;
+  button.dataset.articleAction = action;
+  button.dataset.articleId = id;
+  button.className = className;
+  return button;
 }
 
 function renderArticles() {
   const container = $("articleList");
   if (!container) return;
 
-  const keyword = ($("articleSearch")?.value || "").toLowerCase().trim();
-  const statusFilter = normalizeStatus($("articleStatusFilter")?.value || "");
-  const categoryFilter = $("articleCategoryFilter")?.value || "";
+  const keyword = ($("articleSearch")?.value || "").trim().toLowerCase();
+  const status = $("articleStatusFilter")?.value || "";
+  const category = $("articleCategoryFilter")?.value || "";
 
   const filtered = articles.filter(article => {
-    const title = String(article.judul || "").toLowerCase();
-    const matchesTitle = title.includes(keyword);
-    const matchesStatus = !statusFilter ||
-      normalizeStatus(article.status) === statusFilter;
-    const matchesCategory = !categoryFilter ||
-      article.kategori === categoryFilter;
+    const title = String(fieldValue(article, "judul", "title")).toLowerCase();
+    const articleStatus = String(fieldValue(article, "status"));
+    const articleCategory = String(fieldValue(article, "kategori", "category"));
 
-    return matchesTitle && matchesStatus && matchesCategory;
+    return (!keyword || title.includes(keyword)) &&
+      (!status || articleStatus === status) &&
+      (!category || articleCategory === category);
   });
 
   container.replaceChildren();
 
   if (!filtered.length) {
-    container.appendChild(makeElement("p", "muted", "Belum ada artikel yang sesuai."));
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = articles.length
+      ? "Tidak ada artikel yang sesuai dengan pencarian atau filter."
+      : "Belum ada artikel. Klik “Tulis Artikel Baru” untuk membuat artikel pertama.";
+    container.appendChild(empty);
     return;
   }
 
   filtered.forEach(article => {
-    const card = makeElement("div", "article-row");
-    const info = makeElement("div", "article-row-info");
+    const id = String(fieldValue(article, "id"));
+    const title = String(fieldValue(article, "judul", "title") || "Tanpa judul");
+    const categoryName = String(fieldValue(article, "kategori", "category") || "Tanpa kategori");
+    const author = String(fieldValue(article, "penulis", "author") || "Belum diisi");
+    const articleStatus = String(fieldValue(article, "status"));
+    const date = fieldValue(article, "updated_at", "created_at");
 
-    info.appendChild(makeElement("h3", "", article.judul || "Tanpa judul"));
-    info.appendChild(makeElement(
-      "p",
-      "muted",
-      `${article.kategori || "Tanpa kategori"} · ${article.penulis || "Penulis belum diisi"}`
-    ));
+    const card = document.createElement("article");
+    card.className = "article-item";
 
-    const status = normalizeStatus(article.status);
-    info.appendChild(makeElement(
-      "span",
-      status === "terbit" ? "article-status published" : "article-status draft",
-      status === "terbit" ? "Terbit" : "Draft"
-    ));
+    const heading = document.createElement("h3");
+    heading.textContent = title;
 
-    const actions = makeElement("div", "article-row-actions");
+    const info = document.createElement("p");
+    info.className = "muted";
+    info.textContent = `${categoryName} · ${author}${date ? ` · ${date}` : ""}`;
 
-    const editButton = makeElement("button", "secondary-button", "Edit");
-    editButton.type = "button";
-    editButton.dataset.articleAction = "edit";
-    editButton.dataset.id = article.id;
+    const badge = document.createElement("span");
+    badge.className = "article-status";
+    badge.textContent = articleStatus === "terbit" ? "Terbit" : "Draft";
 
-    const statusButton = makeElement(
-      "button",
-      "secondary-button",
-      status === "terbit" ? "Batalkan Terbit" : "Terbitkan"
+    const actions = document.createElement("div");
+    actions.className = "article-actions";
+    actions.append(
+      createActionButton("Edit", "edit", id),
+      articleStatus === "terbit"
+        ? createActionButton("Jadikan Draft", "unpublish", id)
+        : createActionButton("Terbitkan", "publish", id),
+      createActionButton("Hapus", "delete", id, "secondary-button")
     );
-    statusButton.type = "button";
-    statusButton.dataset.articleAction = status === "terbit" ? "unpublish" : "publish";
-    statusButton.dataset.id = article.id;
 
-    const deleteButton = makeElement("button", "secondary-button", "Hapus");
-    deleteButton.type = "button";
-    deleteButton.dataset.articleAction = "delete";
-    deleteButton.dataset.id = article.id;
-
-    actions.append(editButton, statusButton, deleteButton);
-    card.append(info, actions);
+    card.append(heading, info, badge, actions);
     container.appendChild(card);
   });
 }
 
-function resetArticleForm() {
-  $("articleForm")?.reset();
-  $("articleId").value = "";
-  $("featuredImageUrl").value = "";
-
-  editor?.commands.setContent("<p>Mulai tulis berita di sini...</p>");
-
-  const preview = $("featuredImagePreview");
-  if (preview) {
-    preview.replaceChildren(
-      makeElement("p", "muted", "Pratinjau gambar utama akan muncul di sini.")
-    );
-    preview.classList.add("hidden");
-  }
-
-  if ($("articleMessage")) $("articleMessage").textContent = "";
+function getArticleById(id) {
+  return articles.find(article => String(fieldValue(article, "id")) === String(id));
 }
 
-function openArticleEditor(article = null) {
-  $("articleListSection")?.classList.add("hidden");
-  $("articleEditorSection")?.classList.remove("hidden");
-
-  resetArticleForm();
-
-  if (!article) {
-    if ($("editorHeading")) $("editorHeading").textContent = "Tulis Artikel Baru";
-    if ($("articleStatus")) $("articleStatus").value = "draft";
-    editorMode = "draft";
-    return;
-  }
-
-  $("articleId").value = article.id || "";
-  $("articleTitle").value = article.judul || "";
-  $("articleSummary").value = article.ringkasan || "";
-  $("articleCategory").value = article.kategori || "";
-  $("articleSubcategory").value = article.subkategori || "";
-  $("articleAuthor").value = article.penulis || "";
-  $("articleUnit").value = article.unit_id || "";
-  $("articleTags").value = article.tag || "";
-  $("featuredImageUrl").value = article.gambar_url || "";
-  $("articleStatus").value = normalizeStatus(article.status) || "draft";
-
-  editor?.commands.setContent(article.isi || "<p></p>");
-
-  if (article.gambar_url) {
-    const preview = $("featuredImagePreview");
-    const img = document.createElement("img");
-    img.src = article.gambar_url;
-    img.alt = "Gambar utama";
-    preview?.replaceChildren(img);
-    preview?.classList.remove("hidden");
-  }
-
-  if ($("editorHeading")) $("editorHeading").textContent = "Edit Artikel";
-  if ($("articleMessage")) $("articleMessage").textContent = "Artikel siap diedit.";
-}
-
-function closeArticleEditor() {
-  $("articleEditorSection")?.classList.add("hidden");
-  $("articleListSection")?.classList.remove("hidden");
-}
+/* SIMPAN, TERBITKAN, HAPUS */
 
 function collectArticle(status) {
+  const title = $("articleTitle").value.trim();
+  const content = editor?.getHTML() || "";
+
+  if (!title) throw new Error("Judul berita wajib diisi.");
+  if (!editor || editor.isEmpty) throw new Error("Isi berita wajib diisi.");
+
   return {
     id: $("articleId").value.trim(),
-    judul: $("articleTitle").value.trim(),
+    judul: title,
+    slug: currentArticle ? fieldValue(currentArticle, "slug") : "",
     ringkasan: $("articleSummary").value.trim(),
-    isi: editor?.getHTML() || "",
+    isi: content,
     kategori: $("articleCategory").value,
     subkategori: $("articleSubcategory").value.trim(),
     unit_id: $("articleUnit").value.trim(),
@@ -499,161 +544,149 @@ function collectArticle(status) {
 }
 
 async function saveArticle(status) {
-  const message = $("articleMessage");
+  const token = getToken();
+  if (!token) throw new Error("Sesi admin tidak ditemukan. Silakan login kembali.");
+
   const article = collectArticle(status);
-
-  if (!article.judul) {
-    throw new Error("Judul berita wajib diisi.");
-  }
-
-  if (!article.kategori) {
-    throw new Error("Silakan pilih kategori berita.");
-  }
-
-  if (!article.isi || article.isi.replace(/<[^>]*>/g, "").trim().length === 0) {
-    throw new Error("Isi berita wajib diisi.");
-  }
-
-  if (message) message.textContent = "Menyimpan artikel...";
 
   const result = await request({
     action: "saveArticle",
-    token: getToken(),
+    token,
+    ...article,
     article
   });
 
-  const saved = result.article || {};
-  const savedId = saved.id || article.id;
-
-  if (!savedId) {
-    throw new Error("Artikel tersimpan, tetapi ID artikel tidak diterima server.");
-  }
-
-  $("articleId").value = savedId;
-  return savedId;
+  return result;
 }
 
-async function handleArticleSubmit(event) {
-  event.preventDefault();
-
-  const button = $("publishArticleButton");
-  if (button) button.disabled = true;
+async function handleArticleSubmit(status) {
+  const submitButton = $("publishArticleButton");
+  const draftButton = $("saveDraftButton");
 
   try {
-    const id = await saveArticle("draft");
+    submitButton.disabled = true;
+    draftButton.disabled = true;
 
-    await request({
-      action: "publishArticle",
+    setMessage(
+      "articleMessage",
+      status === "terbit" ? "Menerbitkan artikel..." : "Menyimpan draft..."
+    );
+
+    await saveArticle(status);
+
+    setMessage(
+      "articleMessage",
+      status === "terbit"
+        ? "Artikel berhasil diterbitkan."
+        : "Draft artikel berhasil disimpan."
+    );
+
+    await loadArticles();
+    await loadStats();
+
+    setTimeout(showArticleList, 700);
+  } catch (error) {
+    console.error("Simpan artikel:", error);
+    setMessage("articleMessage", error.message, true);
+  } finally {
+    submitButton.disabled = false;
+    draftButton.disabled = false;
+  }
+}
+
+async function changeArticleStatus(id, action, confirmation) {
+  const article = getArticleById(id);
+  if (!article) {
+    alert("Artikel tidak ditemukan. Muat ulang daftar artikel.");
+    return;
+  }
+
+  if (!confirm(confirmation)) return;
+
+  try {
+    const result = await request({
+      action,
       token: getToken(),
-      id
+      id,
+      articleId: id
     });
 
-    if ($("articleMessage")) {
-      $("articleMessage").textContent = "Artikel berhasil diterbitkan.";
+    if (!result.success) {
+      throw new Error(result.message || "Perubahan status gagal.");
     }
 
-    await afterArticleChange();
-    closeArticleEditor();
+    await loadArticles();
+    await loadStats();
+    alert(result.message || "Status artikel berhasil diperbarui.");
   } catch (error) {
-    if ($("articleMessage")) $("articleMessage").textContent = error.message;
-  } finally {
-    if (button) button.disabled = false;
+    console.error("Perubahan status artikel:", error);
+    alert(`Tidak berhasil: ${error.message}`);
   }
 }
 
-async function handleSaveDraft() {
-  const button = $("saveDraftButton");
-  if (button) button.disabled = true;
+async function deleteArticle(id) {
+  const article = getArticleById(id);
+  if (!article) {
+    alert("Artikel tidak ditemukan. Muat ulang daftar artikel.");
+    return;
+  }
+
+  const title = fieldValue(article, "judul", "title") || "artikel ini";
+
+  if (!confirm(`Yakin ingin menghapus "${title}"?\n\nPenghapusan ini bersifat permanen.`)) {
+    return;
+  }
 
   try {
-    await saveArticle("draft");
+    const result = await request({
+      action: "deleteArticle",
+      token: getToken(),
+      id,
+      articleId: id
+    });
 
-    if ($("articleMessage")) {
-      $("articleMessage").textContent = "Draft artikel berhasil disimpan.";
+    if (!result.success) {
+      throw new Error(result.message || "Artikel gagal dihapus.");
     }
 
-    await afterArticleChange();
-    closeArticleEditor();
+    await loadArticles();
+    await loadStats();
+    alert(result.message || "Artikel berhasil dihapus.");
   } catch (error) {
-    if ($("articleMessage")) $("articleMessage").textContent = error.message;
-  } finally {
-    if (button) button.disabled = false;
-  }
-}
-
-async function afterArticleChange() {
-  await Promise.all([loadArticles(), loadStats()]);
-}
-
-async function handleArticleAction(action, id) {
-  const article = articles.find(item => String(item.id) === String(id));
-  if (!article) {
-    alert("Artikel tidak ditemukan. Silakan muat ulang daftar artikel.");
-    return;
-  }
-
-  if (action === "edit") {
-    openArticleEditor(article);
-    return;
-  }
-
-  if (action === "delete") {
-    const confirmed = confirm(
-      `Hapus artikel "${article.judul}"?\n\nPenghapusan ini bersifat permanen.`
-    );
-    if (!confirmed) return;
-
-    try {
-      await request({ action: "deleteArticle", token: getToken(), id });
-      await afterArticleChange();
-      alert("Artikel berhasil dihapus.");
-    } catch (error) {
-      alert("Gagal menghapus artikel: " + error.message);
-    }
-    return;
-  }
-
-  if (action === "publish" || action === "unpublish") {
-    const isPublish = action === "publish";
-    const confirmed = confirm(
-      isPublish
-        ? `Terbitkan artikel "${article.judul}"?`
-        : `Batalkan penerbitan artikel "${article.judul}"?`
-    );
-
-    if (!confirmed) return;
-
-    try {
-      await request({
-        action: isPublish ? "publishArticle" : "unpublishArticle",
-        token: getToken(),
-        id
-      });
-
-      await afterArticleChange();
-      alert(isPublish ? "Artikel berhasil diterbitkan." : "Artikel kembali menjadi draft.");
-    } catch (error) {
-      alert("Aksi gagal: " + error.message);
-    }
+    console.error("Hapus artikel:", error);
+    alert(`Tidak berhasil menghapus artikel: ${error.message}`);
   }
 }
 
 function initArticleForm() {
-  $("newArticleButton")?.addEventListener("click", () => openArticleEditor());
+  $("newArticleButton")?.addEventListener("click", newArticle);
 
   $("dashboardNewArticle")?.addEventListener("click", () => {
     document.querySelector('[data-page="artikel"]')?.click();
-    openArticleEditor();
+    newArticle();
   });
 
-  $("closeEditorButton")?.addEventListener("click", closeArticleEditor);
+  $("closeEditorButton")?.addEventListener("click", showArticleList);
 
   document.querySelectorAll("[data-back-to-articles]").forEach(button => {
-    button.addEventListener("click", closeArticleEditor);
+    button.addEventListener("click", showArticleList);
   });
 
-  $("articleForm")?.addEventListener("submit", handleArticleSubmit);
-  $("saveDraftButton")?.addEventListener("click", handleSaveDraft);
+  $("articleForm")?.addEventListener("submit", event => {
+    event.preventDefault();
+    handleArticleSubmit("terbit");
+  });
+
+  $("saveDraftButton")?.addEventListener("click", () => {
+    handleArticleSubmit("draft");
+  });
+
+  $("articleStatus")?.addEventListener("change", event => {
+    if ($("publishArticleButton")) {
+      $("publishArticleButton").textContent =
+        event.target.value === "terbit" ? "Terbitkan Artikel" : "Simpan Perubahan";
+    }
+  });
 
   $("articleSearch")?.addEventListener("input", renderArticles);
   $("articleStatusFilter")?.addEventListener("change", renderArticles);
@@ -663,9 +696,29 @@ function initArticleForm() {
     const button = event.target.closest("[data-article-action]");
     if (!button) return;
 
-    handleArticleAction(button.dataset.articleAction, button.dataset.id);
+    const { articleAction, articleId } = button.dataset;
+
+    if (articleAction === "edit") {
+      editArticle(getArticleById(articleId));
+    } else if (articleAction === "publish") {
+      changeArticleStatus(
+        articleId,
+        "publishArticle",
+        "Terbitkan artikel ini sekarang?"
+      );
+    } else if (articleAction === "unpublish") {
+      changeArticleStatus(
+        articleId,
+        "unpublishArticle",
+        "Ubah artikel ini menjadi draft? Artikel tidak akan tampil di website publik."
+      );
+    } else if (articleAction === "delete") {
+      deleteArticle(articleId);
+    }
   });
 }
+
+/* INISIALISASI DASHBOARD */
 
 function initializeDashboard() {
   if (dashboardInitialized) return;
@@ -678,6 +731,8 @@ function initializeDashboard() {
   initArticleForm();
   loadStats();
 }
+
+/* LOGIN DAN VERIFIKASI SESI */
 
 async function verifySession() {
   const token = getToken();
@@ -700,8 +755,7 @@ async function verifySession() {
     initializeDashboard();
   } catch (error) {
     console.error("Verifikasi sesi:", error);
-    sessionStorage.removeItem(TOKEN_KEY);
-    showLogin("Tidak dapat memverifikasi sesi. Silakan login kembali.");
+    showLogin("Tidak dapat memverifikasi sesi. Silakan coba login kembali.");
   }
 }
 
@@ -716,7 +770,11 @@ loginForm?.addEventListener("submit", async event => {
     const email = $("email").value.trim();
     const password = $("password").value;
 
-    const result = await request({ action: "login", email, password });
+    const result = await request({
+      action: "login",
+      email,
+      password
+    });
 
     if (!result.success || !result.token) {
       throw new Error(result.message || "Login gagal.");
@@ -728,7 +786,7 @@ loginForm?.addEventListener("submit", async event => {
     showDashboard(result.email);
     initializeDashboard();
   } catch (error) {
-    if (loginMessage) loginMessage.textContent = error.message;
+    if (loginMessage) loginMessage.textContent = error.message || "Terjadi kesalahan.";
   } finally {
     loginButton.disabled = false;
     loginButton.textContent = "Masuk ke Dashboard";
