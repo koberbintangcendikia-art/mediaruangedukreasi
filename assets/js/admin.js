@@ -202,6 +202,7 @@ function initNavigation() {
    EDITOR ARTIKEL TIPTAP
 ========================================= */
 
+
 function initArticleEditor() {
   const editorElement = document.getElementById("articleEditor");
 
@@ -234,8 +235,6 @@ function initArticleEditor() {
     }
   });
 
-  // Bagian toolbar tetap dilanjutkan di sini.
-}
   document.querySelectorAll("[data-command]").forEach(button => {
     button.addEventListener("click", () => {
       if (!articleEditor) return;
@@ -256,7 +255,7 @@ function initArticleEditor() {
         redo: () => chain.redo().run()
       };
 
-            if (commands[command]) {
+      if (commands[command]) {
         commands[command]();
       }
 
