@@ -41,11 +41,12 @@ exports.handler = async (event) => {
   }
 
   const allowedActions = [
-    "login",
-    "verify",
-    "logout",
-    "changePassword"
-  ];
+  "login",
+  "verify",
+  "logout",
+  "changePassword",
+  "dashboard"
+];
 
   if (!body.action || !allowedActions.includes(body.action)) {
     return reply(400, {
