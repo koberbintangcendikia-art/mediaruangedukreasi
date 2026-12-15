@@ -50,6 +50,26 @@ function getArticleDate(article) {
   return article.published_at || article.created_at || "";
 }
 
+function getArticleUrl(article) {
+  const slug = String(article.slug || "").trim();
+
+  if (!slug) return "/";
+
+  return "/berita/" + encodeURIComponent(slug);
+}
+
+function getSlugFromUrl() {
+  const match = window.location.pathname.match(/^\/berita\/([^/]+)\/?$/);
+
+  if (!match) return "";
+
+  try {
+    return decodeURIComponent(match[1]);
+  } catch (_) {
+    return "";
+  }
+}
+
 // Apps Script menyediakan JSONP callback agar permintaan lintas domain dapat dibaca.
 function loadArticles() {
   return new Promise((resolve, reject) => {
@@ -83,7 +103,15 @@ function createTextElement(tag, className, text) {
 }
 
 
-function openArticle(article) {
+function openArticle(article, updateUrl = true) {
+  const articleUrl = getArticleUrl(article);
+
+  if (updateUrl && articleUrl !== "/") {
+    if (window.location.pathname !== articleUrl) {
+      history.pushState({}, "", articleUrl);
+    }
+  }
+
   let dialog = document.getElementById("articleDialog");
 
   if (!dialog) {
@@ -100,7 +128,10 @@ function openArticle(article) {
   close.type = "button";
   close.style.cssText =
     "float:right;border:0;background:#142d50;color:#fff;padding:8px 12px;border-radius:4px;cursor:pointer";
-  close.addEventListener("click", () => dialog.close());
+  close.addEventListener("click", () => {
+  history.pushState({}, "", "/");
+  dialog.close();
+});
   dialog.appendChild(close);
 
   const category = createTextElement(
@@ -222,7 +253,7 @@ function createNewsCard(article) {
 
   const imageLink = document.createElement("a");
   imageLink.className = "news-image";
-  imageLink.href = "#baca-berita";
+  imageLink.href = getArticleUrl(article);
   imageLink.setAttribute("aria-label", "Baca " + (article.judul || "berita"));
   imageLink.addEventListener("click", (event) => {
     event.preventDefault();
@@ -245,7 +276,7 @@ function createNewsCard(article) {
 
   const heading = document.createElement("h3");
   const titleLink = createTextElement("a", "", article.judul || "Tanpa judul");
-  titleLink.href = "#baca-berita";
+  titleLink.href =  getArticleUrl(article);
   titleLink.addEventListener("click", (event) => {
     event.preventDefault();
     openArticle(article);
@@ -256,7 +287,7 @@ function createNewsCard(article) {
 
   const readMore = document.createElement("a");
   readMore.className = "read-more";
-  readMore.href = "#baca-berita";
+  readMore.href =  getArticleUrl(article);
   readMore.append("Baca selengkapnya ");
   readMore.appendChild(createTextElement("span", "", "→"));
   readMore.addEventListener("click", (event) => {
@@ -320,7 +351,7 @@ function renderLead(article) {
   if (title) title.textContent = article.judul || "Berita utama";
   if (summary) summary.textContent = article.ringkasan || "Baca berita terbaru dari Media Ruang Edu Kreasi.";
   if (link) {
-    link.href = "#baca-berita";
+    link.href = getArticleUrl(article);
     link.innerHTML = "Baca Berita <span>→</span>";
     link.addEventListener("click", (event) => {
       event.preventDefault();
@@ -328,6 +359,24 @@ function renderLead(article) {
     });
   }
 }
+
+window.addEventListener("popstate", () => {
+  const slug = getSlugFromUrl();
+  const dialog = document.getElementById("articleDialog");
+
+  if (!slug) {
+    if (dialog && dialog.open) dialog.close();
+    return;
+  }
+
+  const article = allArticles.find(item =>
+    String(item.slug || "") === slug
+  );
+
+  if (article) {
+    openArticle(article, false);
+  }
+});
 
 async function initNews() {
   if (!newsGrid) return;
@@ -337,9 +386,27 @@ async function initNews() {
       throw new Error(response && response.message ? response.message : "Format respons API tidak sesuai.");
     }
     allArticles = response.articles;
-    renderFilters(allArticles);
-    renderNews("Semua");
-    if (allArticles.length) renderLead(allArticles[0]);
+renderFilters(allArticles);
+renderNews("Semua");
+
+if (allArticles.length) {
+  renderLead(allArticles[0]);
+}
+
+const requestedSlug = getSlugFromUrl();
+
+if (requestedSlug) {
+  const requestedArticle = allArticles.find(item =>
+    String(item.slug || "") === requestedSlug
+  );
+
+  if (requestedArticle) {
+    openArticle(requestedArticle, false);
+  } else if (emptyState) {
+    emptyState.textContent = "Artikel tidak ditemukan atau sudah tidak diterbitkan.";
+    emptyState.hidden = false;
+  }
+}
   } catch (error) {
     console.error("Media Ruang Edu Kreasi API:", error);
     if (emptyState) {
