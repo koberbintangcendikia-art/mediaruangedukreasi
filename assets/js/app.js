@@ -397,8 +397,8 @@ const requestedSlug = getSlugFromUrl();
 
 if (requestedSlug) {
   const requestedArticle = allArticles.find(item =>
-    String(item.slug || "") === requestedSlug
-  );
+  String(item.slug || "").trim() === requestedSlug.trim()
+);
 
   if (requestedArticle) {
     openArticle(requestedArticle, false);
