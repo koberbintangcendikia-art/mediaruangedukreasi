@@ -732,16 +732,12 @@ function initArticleForm() {
 
 /* INISIALISASI DASHBOARD */
 
-
 function initializeDashboard() {
   if (dashboardInitialized) return;
 
   dashboardInitialized = true;
 
   initNavigation();
-  initArticleForm();
-  initImageUploads();
-  loadStats();
 
   try {
     initEditor();
@@ -749,8 +745,11 @@ function initializeDashboard() {
     console.error("Editor gagal dimuat:", error);
     alert("Editor belum berhasil dimuat. Silakan periksa koneksi editor.");
   }
-}
 
+  initArticleForm();
+  initImageUploads();
+  loadStats();
+}
 
 /* LOGIN DAN VERIFIKASI SESI */
 
