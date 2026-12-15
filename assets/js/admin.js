@@ -1,8 +1,8 @@
 
-import { Editor } from "https://cdn.jsdelivr.net/npm/@tiptap/core@3.31.3/+esm";
-import StarterKit from "https://cdn.jsdelivr.net/npm/@tiptap/starter-kit@3.31.3/+esm";
-import Image from "https://cdn.jsdelivr.net/npm/@tiptap/extension-image@3.31.3/+esm";
-import Underline from "https://cdn.jsdelivr.net/npm/@tiptap/extension-underline@3.31.3/+esm";
+
+import { Editor } from "https://esm.sh/@tiptap/core@3.31.3";
+import StarterKit from "https://esm.sh/@tiptap/starter-kit@3.31.3?external=@tiptap/core";
+import Image from "https://esm.sh/@tiptap/extension-image@3.31.3?external=@tiptap/core";
 
 const AUTH_ENDPOINT = "/.netlify/functions/admin-auth";
 const TOKEN_KEY = "mre_admin_session";
