@@ -316,6 +316,7 @@ inline?.addEventListener("change", async () => {
     inline.value = "";
   }
 });
+}
 
 /* FORM ARTIKEL */
 
