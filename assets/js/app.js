@@ -82,42 +82,138 @@ function createTextElement(tag, className, text) {
   return element;
 }
 
+
 function openArticle(article) {
   let dialog = document.getElementById("articleDialog");
+
   if (!dialog) {
     dialog = document.createElement("dialog");
     dialog.id = "articleDialog";
-    dialog.style.cssText = "width:min(760px,calc(100% - 28px));max-height:85vh;overflow:auto;border:0;border-radius:8px;padding:28px;color:#172334;box-shadow:0 20px 70px #0005";
+    dialog.style.cssText =
+      "width:min(760px,calc(100% - 28px));max-height:85vh;overflow:auto;border:0;border-radius:8px;padding:28px;color:#172334;box-shadow:0 20px 70px #0005";
     document.body.appendChild(dialog);
   }
 
   dialog.replaceChildren();
+
   const close = createTextElement("button", "article-dialog-close", "Tutup ×");
   close.type = "button";
-  close.style.cssText = "float:right;border:0;background:#142d50;color:#fff;padding:8px 12px;border-radius:4px;cursor:pointer";
+  close.style.cssText =
+    "float:right;border:0;background:#142d50;color:#fff;padding:8px 12px;border-radius:4px;cursor:pointer";
   close.addEventListener("click", () => dialog.close());
   dialog.appendChild(close);
 
-  const category = createTextElement("div", "eyebrow", article.kategori || "BERITA");
-  const title = createTextElement("h2", "", article.judul || "Tanpa judul");
-  title.style.cssText = "font-family:'Playfair Display',serif;color:#142d50;line-height:1.25;margin:16px 0 8px";
-  const metaText = [article.penulis, formatDate(getArticleDate(article))].filter(Boolean).join(" • ");
+  const category = createTextElement(
+    "div", "eyebrow", article.kategori || "BERITA"
+  );
+
+  const title = createTextElement(
+    "h2", "", article.judul || "Tanpa judul"
+  );
+  title.style.cssText =
+    "font-family:'Playfair Display',serif;color:#142d50;line-height:1.25;margin:16px 0 8px";
+
+  const metaText = [
+    article.penulis,
+    formatDate(getArticleDate(article))
+  ].filter(Boolean).join(" • ");
+
   const meta = createTextElement("p", "news-meta", metaText);
-  const imageUrl = safeImageUrl(article.gambar_url);
+
   dialog.append(category, title, meta);
+
+  const imageUrl = safeImageUrl(article.gambar_url);
+
   if (imageUrl) {
     const image = document.createElement("img");
     image.src = imageUrl;
     image.alt = article.judul || "Foto berita";
-    image.style.cssText = "width:100%;max-height:360px;object-fit:cover;margin:12px 0;border-radius:5px";
+    image.loading = "lazy";
+    image.style.cssText =
+      "width:100%;height:auto;max-height:360px;object-fit:cover;margin:12px 0;border-radius:5px";
     dialog.appendChild(image);
   }
-  const body = createTextElement("div", "article-full-text", article.isi || article.ringkasan || "Isi berita belum tersedia.");
-  body.style.cssText = "white-space:pre-wrap;line-height:1.8;margin-top:18px";
+
+  const body = document.createElement("div");
+  body.className = "article-full-text";
+  body.style.cssText = "line-height:1.8;margin-top:18px;overflow-wrap:anywhere";
+
+  const content = article.isi || article.ringkasan ||
+    "Isi berita belum tersedia.";
+
+  const template = document.createElement("template");
+  template.innerHTML = content;
+
+  // Hanya izinkan elemen HTML yang diperlukan untuk artikel.
+  const allowedTags = [
+    "P", "BR", "H2", "H3", "STRONG", "B", "EM", "I",
+    "U", "UL", "OL", "LI", "BLOCKQUOTE", "IMG", "A"
+  ];
+
+  function cleanNode(node) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return document.createTextNode(node.textContent);
+    }
+
+    if (node.nodeType !== Node.ELEMENT_NODE) {
+      return document.createDocumentFragment();
+    }
+
+    const tag = node.tagName;
+
+    if (!allowedTags.includes(tag)) {
+      const fragment = document.createDocumentFragment();
+      [...node.childNodes].forEach(child => {
+        fragment.appendChild(cleanNode(child));
+      });
+      return fragment;
+    }
+
+    const element = document.createElement(tag.toLowerCase());
+
+    if (tag === "IMG") {
+      const src = safeImageUrl(node.getAttribute("src"));
+      if (!src) return document.createDocumentFragment();
+
+      element.src = src;
+      element.alt = node.getAttribute("alt") || "Gambar artikel";
+      element.loading = "lazy";
+      element.style.cssText =
+        "display:block;width:100%;height:auto;max-height:500px;object-fit:contain;margin:20px auto;border-radius:6px";
+
+      return element;
+    }
+
+    if (tag === "A") {
+      const href = node.getAttribute("href") || "";
+      try {
+        const url = new URL(href, window.location.href);
+        if (["http:", "https:"].includes(url.protocol)) {
+          element.href = url.href;
+          element.target = "_blank";
+          element.rel = "noopener noreferrer";
+        }
+      } catch (_) {}
+    }
+
+    [...node.childNodes].forEach(child => {
+      element.appendChild(cleanNode(child));
+    });
+
+    return element;
+  }
+
+  [...template.content.childNodes].forEach(node => {
+    body.appendChild(cleanNode(node));
+  });
+
   dialog.appendChild(body);
 
-  if (typeof dialog.showModal === "function") dialog.showModal();
-  else dialog.setAttribute("open", "open");
+  if (typeof dialog.showModal === "function") {
+    dialog.showModal();
+  } else {
+    dialog.setAttribute("open", "open");
+  }
 }
 
 function createNewsCard(article) {
