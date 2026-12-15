@@ -140,6 +140,7 @@ function initNavigation() {
 /* EDITOR TIPTAP */
 
 
+
 function initEditor() {
   const element = $("articleEditor");
   if (!element || editor) return;
@@ -161,7 +162,6 @@ function initEditor() {
       }
     }
   });
-}
 
   document.querySelectorAll("[data-command]").forEach(button => {
     button.addEventListener("click", () => {
@@ -173,7 +173,6 @@ function initEditor() {
       const commands = {
         bold: () => chain.toggleBold().run(),
         italic: () => chain.toggleItalic().run(),
-        underline: () => chain.toggleUnderline().run(),
         h2: () => chain.toggleHeading({ level: 2 }).run(),
         h3: () => chain.toggleHeading({ level: 3 }).run(),
         bulletList: () => chain.toggleBulletList().run(),
@@ -193,7 +192,7 @@ function initEditor() {
             if (!["http:", "https:"].includes(parsed.protocol)) {
               throw new Error("Tautan harus menggunakan HTTP atau HTTPS.");
             }
-            editor.chain().focus().extendMarkRange("link").setLink({ href: parsed.href }).run();
+            alert("Fitur tautan sementara dinonaktifkan.");
           } catch {
             alert("Alamat tautan tidak valid.");
           }
@@ -202,6 +201,7 @@ function initEditor() {
     });
   });
 }
+
 
 /* UPLOAD GAMBAR */
 
