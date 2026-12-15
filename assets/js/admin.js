@@ -3,7 +3,6 @@ import { Editor } from "https://cdn.jsdelivr.net/npm/@tiptap/core@3.31.3/+esm";
 import StarterKit from "https://cdn.jsdelivr.net/npm/@tiptap/starter-kit@3.31.3/+esm";
 import Image from "https://cdn.jsdelivr.net/npm/@tiptap/extension-image@3.31.3/+esm";
 import Underline from "https://cdn.jsdelivr.net/npm/@tiptap/extension-underline@3.31.3/+esm";
-import Link from "https://cdn.jsdelivr.net/npm/@tiptap/extension-link@3.31.3/+esm";
 
 const AUTH_ENDPOINT = "/.netlify/functions/admin-auth";
 const TOKEN_KEY = "mre_admin_session";
@@ -140,6 +139,7 @@ function initNavigation() {
 
 /* EDITOR TIPTAP */
 
+
 function initEditor() {
   const element = $("articleEditor");
   if (!element || editor) return;
@@ -147,16 +147,7 @@ function initEditor() {
   editor = new Editor({
     element,
     extensions: [
-  StarterKit.configure({
-    link: false,
-    underline: false
-  }),
-  Underline,
-  Link.configure({
-    openOnClick: false,
-    autolink: true,
-    linkOnPaste: true
-  }),
+      StarterKit,
       Image.configure({
         inline: false,
         allowBase64: false
@@ -170,6 +161,7 @@ function initEditor() {
       }
     }
   });
+}
 
   document.querySelectorAll("[data-command]").forEach(button => {
     button.addEventListener("click", () => {
@@ -723,17 +715,25 @@ function initArticleForm() {
 
 /* INISIALISASI DASHBOARD */
 
+
 function initializeDashboard() {
   if (dashboardInitialized) return;
 
   dashboardInitialized = true;
 
   initNavigation();
-  initEditor();
-  initImageUploads();
   initArticleForm();
+  initImageUploads();
   loadStats();
+
+  try {
+    initEditor();
+  } catch (error) {
+    console.error("Editor gagal dimuat:", error);
+    alert("Editor belum berhasil dimuat. Silakan periksa koneksi editor.");
+  }
 }
+
 
 /* LOGIN DAN VERIFIKASI SESI */
 
