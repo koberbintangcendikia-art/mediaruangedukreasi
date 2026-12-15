@@ -147,13 +147,16 @@ function initEditor() {
   editor = new Editor({
     element,
     extensions: [
-      StarterKit,
-      Underline,
-      Link.configure({
-        openOnClick: false,
-        autolink: true,
-        linkOnPaste: true
-      }),
+  StarterKit.configure({
+    link: false,
+    underline: false
+  }),
+  Underline,
+  Link.configure({
+    openOnClick: false,
+    autolink: true,
+    linkOnPaste: true
+  }),
       Image.configure({
         inline: false,
         allowBase64: false
