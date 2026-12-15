@@ -281,25 +281,41 @@ function initImageUploads() {
     }
   });
 
-  inline?.addEventListener("change", async () => {
-    const file = inline.files?.[0];
-    if (!file) return;
+ 
+inline?.addEventListener("change", async () => {
+  const file = inline.files?.[0];
+  if (!file) return;
 
-    try {
-      setMessage("inlineUploadMessage", "Mengunggah gambar...");
-      const image = await uploadImage(file);
-      editor?.chain().focus().setImage({
-        src: image.url,
-        alt: file.name
-      }).run();
-      setMessage("inlineUploadMessage", "Gambar berhasil dimasukkan ke artikel.");
-    } catch (error) {
-      setMessage("inlineUploadMessage", error.message, true);
-    } finally {
-      inline.value = "";
+  try {
+    if (!editor) {
+      throw new Error("Editor belum siap. Muat ulang halaman.");
     }
-  });
-}
+
+    setMessage("inlineUploadMessage", "Mengunggah gambar...");
+
+    const image = await uploadImage(file);
+
+    if (!image?.url) {
+      throw new Error("Alamat gambar tidak ditemukan.");
+    }
+
+    const inserted = editor.chain().focus().setImage({
+      src: image.url,
+      alt: file.name
+    }).run();
+
+    if (!inserted) {
+      throw new Error("Gambar belum berhasil dimasukkan ke editor.");
+    }
+
+    setMessage("inlineUploadMessage", "Gambar berhasil dimasukkan ke artikel.");
+
+  } catch (error) {
+    setMessage("inlineUploadMessage", error.message, true);
+  } finally {
+    inline.value = "";
+  }
+});
 
 /* FORM ARTIKEL */
 
