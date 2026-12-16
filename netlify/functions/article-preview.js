@@ -95,8 +95,41 @@ exports.handler = async function(event) {
   };
 
   try {
-    const params = event.queryStringParameters || {};
-    const slug = String(params.slug || "").trim();
+   let slug = "";
+
+try {
+  const params = event.queryStringParameters || {};
+
+  slug = String(params.slug || "").trim();
+
+  // Cadangan: baca langsung dari URL permintaan.
+  if (!slug && event.rawUrl) {
+    const requestUrl = new URL(event.rawUrl);
+    slug = String(requestUrl.searchParams.get("slug") || "").trim();
+
+    // Cadangan jika slug berada di jalur /berita/
+    if (!slug) {
+      const match = requestUrl.pathname.match(/^\/berita\/([^/]+)\/?$/);
+      if (match) slug = decodeURIComponent(match[1]);
+    }
+  }
+
+  // Cadangan tambahan dari path Netlify.
+  if (!slug && event.path) {
+    const match = event.path.match(/^\/berita\/([^/]+)\/?$/);
+    if (match) slug = decodeURIComponent(match[1]);
+  }
+} catch (error) {
+  slug = "";
+}
+
+if (!slug || slug.includes("/") || slug.includes("\\")) {
+  return {
+    statusCode: 400,
+    headers,
+    body: "Alamat berita tidak valid."
+  };
+}
 
     if (!slug || slug.includes("/") || slug.includes("\\")) {
       return {
