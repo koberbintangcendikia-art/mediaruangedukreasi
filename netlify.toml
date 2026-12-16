@@ -16,6 +16,6 @@
     Cache-Control = "public, max-age=86400"
 
 [[redirects]]
-  from = "/berita/*"
-  to = "/index.html"
+  from = "/berita/:slug"
+  to = "/.netlify/functions/article-preview?slug=:slug"
   status = 200
